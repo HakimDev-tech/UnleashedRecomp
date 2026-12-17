@@ -153,5 +153,10 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - Added the SM5 select overloads used by generated HLSL and removed the remaining 64-bit shift in the shared HLSL helper.
 - XenosRecomp emits a separate DxbcShaderCacheEntry table and compressed g_compressedDxbcCache blob. Existing DXIL and SPIR-V cache entry layouts and compressed blobs are left untouched.
 - DXBC compilation failures now stop cache generation and report the offending guest shader hash rather than silently generating an incomplete cache.
-- NOT YET COMPLETE: the runtime cache header/consumer has not yet been wired to decompress and look up DXBC entries; gpu/video.cpp still selects only the existing SPIR-V/DXIL shader payloads. D3D11 backend selection remains disabled.
-- VALIDATION PENDING: DXBC generation has not been built or executed with MSVC/FXC. The SM5 compatibility transform is a first pass and must be validated against the full game shader corpus; some shader constructs may still require translation.
+- [x] Extended `UnleashedRecompLib/shader/shader_cache.h` with a separate `DxbcShaderCacheEntry` table and independent compressed-DXBC blob declarations. DXIL/SPIR-V entry layouts and declarations are unchanged.
+- [x] Updated XenosRecomp's generated cache source to use the shared DXBC entry type rather than redeclaring it in the generated translation unit.
+- [x] Added one-time DXBC Zstandard decompression in `video.cpp`; the decompressed buffer remains resident for the device lifetime.
+- [x] Added hash-based lookup over the sorted DXBC table and bytecode extraction by offset/size. D3D11 shader creation now calls `RenderDevice::createShader(..., RenderShaderFormat::DXBC)`, which reaches Plume's `D3D11Shader` validation/storage path.
+- [x] `GetOrLinkShader` routes to DXBC only when `GraphicsBackend::D3D11` is active. Vulkan continues using SPIR-V decode; D3D12 continues using DXIL and its existing specialization-linking path.
+- NOT YET COMPLETE: D3D11 backend factory selection is not yet wired into `CreateHostDevice`; the D3D11 routing branch is ready for that backend state but is not currently reachable through normal startup. Built-in utility/UI shaders also still need dedicated DXBC variants before D3D11 can render the full application.
+- VALIDATION PENDING: DXBC generation and runtime decompression/lookup have not been built or executed with MSVC/WARP. The SM5 compatibility transform is a first pass and must be validated against the full game shader corpus; some shader constructs may still require translation.

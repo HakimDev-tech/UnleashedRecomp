@@ -1,25 +1,30 @@
 #include "movie_common.hlsli"
 
+float4 sampleMovieTexture(uint textureIndex, uint samplerIndex, float2 texCoord)
+{
+    if (textureIndex == 0) return sample2DWithSampler(g_Texture2DDescriptorHeap[0], samplerIndex, texCoord);
+    if (textureIndex == 1) return sample2DWithSampler(g_Texture2DDescriptorHeap[1], samplerIndex, texCoord);
+    if (textureIndex == 2) return sample2DWithSampler(g_Texture2DDescriptorHeap[2], samplerIndex, texCoord);
+    if (textureIndex == 3) return sample2DWithSampler(g_Texture2DDescriptorHeap[3], samplerIndex, texCoord);
+    if (textureIndex == 4) return sample2DWithSampler(g_Texture2DDescriptorHeap[4], samplerIndex, texCoord);
+    return float4(0.0, 0.0, 0.0, 0.0);
+}
+
 PixelShaderOutput main(in Interpolators In)
 {
-    Texture2D<float4> Tex0 = g_Texture2DDescriptorHeap[Tex0_ResourceDescriptorIndex];
-    Texture2D<float4> Tex1 = g_Texture2DDescriptorHeap[Tex1_ResourceDescriptorIndex];
-    Texture2D<float4> Tex2 = g_Texture2DDescriptorHeap[Tex2_ResourceDescriptorIndex];
-    Texture2D<float4> Tex3 = g_Texture2DDescriptorHeap[Tex3_ResourceDescriptorIndex];
-    Texture2D<float4> Tex4 = g_Texture2DDescriptorHeap[Tex4_ResourceDescriptorIndex];
     
     
     PixelShaderOutput Out;
-    float ValY = sample2DWithSampler(Tex0, Tex0_SamplerDescriptorIndex, In.UV).r;
-    float ValU = sample2DWithSampler(Tex1, Tex1_SamplerDescriptorIndex, In.UV).r - 0.5;
-    float ValV = sample2DWithSampler(Tex2, Tex2_SamplerDescriptorIndex, In.UV).r - 0.5;
+    float ValY = sampleMovieTexture(Tex0_ResourceDescriptorIndex, Tex0_SamplerDescriptorIndex, In.UV).r;
+    float ValU = sampleMovieTexture(Tex1_ResourceDescriptorIndex, Tex1_SamplerDescriptorIndex, In.UV).r - 0.5;
+    float ValV = sampleMovieTexture(Tex2_ResourceDescriptorIndex, Tex2_SamplerDescriptorIndex, In.UV).r - 0.5;
     float ValA = 1.0;
     float ValD = 0.0;
     if (bAmv)
-        ValA = (sample2DWithSampler(Tex3, Tex3_SamplerDescriptorIndex, In.UV).r - 0.0625) * 1.164;
+        ValA = (sampleMovieTexture(Tex3_ResourceDescriptorIndex, Tex3_SamplerDescriptorIndex, In.UV).r - 0.0625) * 1.164;
     if (bZmv)
     {
-        ValD = (sample2DWithSampler(Tex4, Tex4_SamplerDescriptorIndex, In.UV).r - 0.0625) * 1.164;
+        ValD = (sampleMovieTexture(Tex4_ResourceDescriptorIndex, Tex4_SamplerDescriptorIndex, In.UV).r - 0.0625) * 1.164;
         if (ValD < 9.0 / 255.0)
         {
             ValD = 0.0;

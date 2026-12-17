@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Checkout XenosRecomp shader helpers
-        run: git submodule update --init tools/XenosRecomp
+        run: git submodule update --init --recursive tools/XenosRecomp
       - uses: TheMrMilchmann/setup-msvc-dev@v4
         with:
           arch: x64

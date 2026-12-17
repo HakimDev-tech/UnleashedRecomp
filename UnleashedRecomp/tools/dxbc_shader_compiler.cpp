@@ -118,8 +118,12 @@ int main(int argc, char** argv)
 
     const char* selectHelpers =
         "float select(bool c, float a, float b) { return c ? a : b; }\n"
+        "float2 select(bool c, float2 a, float2 b) { return c ? a : b; }\n"
+        "float3 select(bool c, float3 a, float3 b) { return c ? a : b; }\n"
         "float4 select(bool c, float4 a, float4 b) { return c ? a : b; }\n"
-        "float2 select(bool2 c, float2 a, float2 b) { return float2(c.x ? a.x : b.x, c.y ? a.y : b.y); }\n";
+        "float2 select(bool2 c, float2 a, float2 b) { return float2(c.x ? a.x : b.x, c.y ? a.y : b.y); }\n"
+        "float3 select(bool3 c, float3 a, float3 b) { return float3(c.x ? a.x : b.x, c.y ? a.y : b.y, c.z ? a.z : b.z); }\n"
+        "float4 select(bool4 c, float4 a, float4 b) { return float4(c.x ? a.x : b.x, c.y ? a.y : b.y, c.z ? a.z : b.z, c.w ? a.w : b.w); }\n";
     sm5Source.insert(0, selectHelpers);
 
     ID3DBlob* bytecode = nullptr;

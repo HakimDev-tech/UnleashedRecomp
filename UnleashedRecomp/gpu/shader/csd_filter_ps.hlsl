@@ -21,11 +21,11 @@ float4 main(
 	in float4 iTexCoord0 : TEXCOORD0,
 	in float4 iTexCoord1 : TEXCOORD1) : SV_Target
 {
-    Texture2D<float4> texture = g_Texture2DDescriptorHeap[s0_Texture2DDescriptorIndex];
+    Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[s0_Texture2DDescriptorIndex];
     SamplerState samplerState = g_SamplerDescriptorHeap[s0_SamplerDescriptorIndex];
     
     uint2 dimensions;
-    texture.GetDimensions(dimensions.x, dimensions.y);
+    sampledTexture.GetDimensions(dimensions.x, dimensions.y);
     
     // https://www.shadertoy.com/view/csX3RH
     float2 uvTexspace = iTexCoord1.xy * dimensions;
@@ -34,7 +34,7 @@ float4 main(
     uvTexspace = clamp(uvTexspace, seam - 0.5, seam + 0.5);
     float2 texCoord = uvTexspace / dimensions;
     
-    float4 color = texture.Sample(samplerState, texCoord);
+    float4 color = sampledTexture.Sample(samplerState, texCoord);
     color *= iTexCoord0;
     
     // The game enables alpha test for CSD, but the alpha threshold doesn't seem to be assigned anywhere? Weird.

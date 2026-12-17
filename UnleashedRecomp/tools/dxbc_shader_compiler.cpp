@@ -80,6 +80,7 @@ int main(int argc, char** argv)
     const D3D_SHADER_MACRO macros[] = {
         { "UNLEASHED_RECOMP", "1" },
         { "XENOS_RECOMP_DXBC", "1" },
+        { "XENOS_RECOMP_SPEC_CONSTANTS", "0" },
         { nullptr, nullptr }
     };
     HRESULT hr = D3DPreprocess(

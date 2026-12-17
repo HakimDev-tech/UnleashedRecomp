@@ -19,10 +19,11 @@ float4 main(
     in float2 texCoord : TEXCOORD0) : SV_Target0
 {
     // Keep texture indexing literal: this fixture isolates sampler selection.
+    uint s0_SamplerDescriptorIndexExtra = 7;
     Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[0];
     float4 c0 = sample2DWithSampler(sampledTexture, s0_SamplerDescriptorIndex, texCoord);
     float4 c5 = sample2DWithSampler(sampledTexture, s5_SamplerDescriptorIndex, texCoord);
     float4 c10 = sample2DWithSampler(sampledTexture, s10_SamplerDescriptorIndex, texCoord);
     float4 c15 = sample2DWithSampler(sampledTexture, s15_SamplerDescriptorIndex, texCoord);
-    return (c0 + c5 + c10 + c15) * 0.25;
+    return (c0 + c5 + c10 + c15) * 0.25 + s0_SamplerDescriptorIndexExtra * 0.0;
 }

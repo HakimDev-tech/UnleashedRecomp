@@ -143,3 +143,15 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - Added a Windows-only DxcCompiler::compileDxbc entry point using D3DCompile with vs_5_0 / ps_5_0; enabled the d3dcompiler link and XENOS_RECOMP_DXBC option in XenosRecomp.
 - NOT YET COMPLETE: DXBC is not yet emitted into the generated shader cache, cache metadata has not been extended, SM6/Vulkan-specific HLSL constructs and specialization constants still require an SM5 compatibility strategy, built-in shaders do not yet have DXBC variants, and gpu/video.cpp does not select D3D11.
 - VALIDATION PENDING: no Windows/MSVC build or WARP/hardware execution has been run. The smoke test is added but not yet executed. Do not select D3D11 as a game backend yet.
+
+
+## DXBC cache generation follow-up (2026-12-17)
+
+- XenosRecomp now compiles each recompiled shader to SM5 bytecode when XENOS_RECOMP_DXBC is enabled.
+- The DXBC path rewrites Vulkan/DXIL register spaces into D3D11 register slots: 2D textures t0-t15, 3D textures t16-t31, cube textures t32-t47, samplers s0-s15, and constant buffers in the b-register namespace.
+- Unbounded descriptor arrays are converted to fixed 16-element arrays for the current Unleashed descriptor model.
+- Added the SM5 select overloads used by generated HLSL and removed the remaining 64-bit shift in the shared HLSL helper.
+- XenosRecomp emits a separate DxbcShaderCacheEntry table and compressed g_compressedDxbcCache blob. Existing DXIL and SPIR-V cache entry layouts and compressed blobs are left untouched.
+- DXBC compilation failures now stop cache generation and report the offending guest shader hash rather than silently generating an incomplete cache.
+- NOT YET COMPLETE: the runtime cache header/consumer has not yet been wired to decompress and look up DXBC entries; gpu/video.cpp still selects only the existing SPIR-V/DXIL shader payloads. D3D11 backend selection remains disabled.
+- VALIDATION PENDING: DXBC generation has not been built or executed with MSVC/FXC. The SM5 compatibility transform is a first pass and must be validated against the full game shader corpus; some shader constructs may still require translation.

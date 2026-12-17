@@ -1,4 +1,5 @@
 name: D3D11 Windows integration build
+# DXBC projection-matrix array indexing regression fix: validate via Windows FXC build.
 
 on:
   push:

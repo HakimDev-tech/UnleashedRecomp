@@ -31,7 +31,7 @@ float4 main(
     
     float4 color = sampledTexture.Sample(samplerState, iTexCoord0.xy);
     
-    if (any(or(iTexCoord0.xy < 0.0, iTexCoord0.xy > 1.0)))
+    if (any(iTexCoord0.xy < 0.0) || any(iTexCoord0.xy > 1.0))
         color = float4(0.0, 0.0, 0.0, 1.0);
     
     color.rgb *= color.a * g_SrcAlpha_DestAlpha.x;

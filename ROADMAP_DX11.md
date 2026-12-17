@@ -1,0 +1,110 @@
+# D3D11 Backend — Technical Roadmap
+
+## Objective
+
+Add an optional Direct3D 11 renderer to Unleashed Recompiled while preserving the existing D3D12 and Vulkan backends. The game/recompiler logic must remain backend-agnostic. D3D11 support is a separate rendering path, not a claim that the existing D3D12 implementation can be mechanically downgraded.
+
+This roadmap is based on the current repository layout and the existing Plume/XenosRecomp integration. It is a staged engineering plan; completion of a phase requires the validation criteria below.
+
+## Repository topology and constraints
+
+- `UnleashedRecomp` owns the application integration, including `UnleashedRecomp/gpu/video.cpp`.
+- `tools/XenosRecomp` is a Git submodule pointing to `hedge-dev/XenosRecomp`; the separately forked `HakimDev-tech/XenosRecomp` is not automatically used by this parent repository. Its submodule reference must be deliberately updated when a change in that dependency is required.
+- `thirdparty/plume` is a Git submodule pointing to `renderbag/plume`, not a directory tracked as ordinary files by this repository. Plume backend source changes therefore require a separately writable Plume fork and a deliberate submodule pointer update. Do not attempt to commit files inside the checked-out submodule as if they belonged to this repository.
+- Existing shader cache data includes backend-specific DXIL and SPIR-V payloads. A D3D11 implementation must add DXBC without removing or invalidating existing caches.
+- The current renderer uses Plume abstractions for queues, command lists, synchronization, descriptors, resources, framebuffers, pipelines and swapchains. A D3D11 backend must satisfy the actual interface contracts rather than only expose a device and swapchain.
+
+## Design principles
+
+1. Keep D3D12 and Vulkan behavior unchanged unless a shared abstraction is demonstrably required.
+2. Select the backend explicitly; do not expand the existing `g_vulkan` boolean into ambiguous three-way logic.
+3. Keep platform-specific D3D11 code behind Windows-only build guards and feature definitions.
+4. Treat shader translation, resource binding, Xbox 360 texture layouts, synchronization and render-target semantics as first-class compatibility work.
+5. Do not claim runtime compatibility or performance until tested on real hardware and representative game scenes.
+6. Prefer small, reviewable commits with build/test evidence at each stage.
+
+## Phase 0 — Baseline and interface audit
+
+- Record the exact Plume submodule revision and inspect its public render-interface headers and D3D12 implementation.
+- Map every renderer selection branch and every use of backend-specific behavior in `video.cpp`.
+- Trace XenosRecomp shader generation, generated HLSL, DXIL/SPIR-V cache layout, shader metadata and build-time generation.
+- Inventory resource formats, texture upload paths, render-target/depth behavior, MSAA resolve paths, descriptor indexing, synchronization and pipeline state.
+- Establish Windows build prerequisites and a reproducible baseline build for the upstream backends.
+
+**Exit criteria:** a checked-in compatibility matrix and an implementation design that identifies required Plume interface methods, XenosRecomp changes, cache format changes and unsupported SM5 constructs. No renderer behavior changes in this phase.
+
+## Phase 1 — Backend scaffolding and explicit selection
+
+- Define an explicit backend enum and centralize backend selection while preserving current D3D12/Vulkan defaults and behavior.
+- Add D3D11 feature/build configuration only where it can be compiled safely.
+- Define the D3D11 backend boundary and lifecycle contract against the real Plume interfaces.
+- Resolve repository topology before implementing Plume code: create/use a writable Plume fork, then update the parent submodule pointer only after its backend implementation is coherent.
+- Add compile-time guards and diagnostics for unsupported platform/configuration combinations.
+
+**Exit criteria:** existing backends still configure/build; D3D11 selection fails clearly and safely until its implementation is available; no fake-success path or empty backend presented as functional.
+
+## Phase 2 — Plume D3D11 device and presentation
+
+- Implement the complete required Plume D3D11 interface surface: device, command queue/list semantics, swapchain, synchronization, resource creation/views, descriptors/bindings, framebuffers, samplers, shaders and graphics pipelines as required by the application.
+- Map Plume resource and pipeline abstractions to D3D11.1/feature-level capabilities with explicit capability reporting.
+- Implement resize, present, device-lost/error handling, window integration and debug-layer support.
+- Define safe handling for resource hazards and D3D11 immediate/deferred context constraints.
+
+**Exit criteria:** a deterministic clear/present test, resize test, synchronization test and resource lifetime test on supported Windows hardware; validation-layer/debug-layer output is clean for the tested path.
+
+## Phase 3 — Shader toolchain and DXBC cache
+
+- Add an SM5-compatible HLSL output path in XenosRecomp, preserving current HLSL/DXIL/SPIR-V generation.
+- Compile vertex and pixel shaders to DXBC using the Windows shader compiler (`D3DCompile`, shader model 5 profiles) at build/cache-generation time where practical.
+- Add a versioned DXBC cache section and metadata; retain existing DXIL and SPIR-V cache entries.
+- Replace unsupported SM6/Vulkan-only constructs, including descriptor indexing and Vulkan-specific raw-buffer operations, with explicit SM5-compatible equivalents.
+- Design bounded register assignments and constant/resource binding layouts. Do not assume D3D12 bindless descriptor heaps or root signatures map directly to D3D11.
+- Validate shader reflection, constant-buffer packing, resource slots and shader linkage.
+
+**Exit criteria:** representative vertex/pixel shader corpus compiles to DXBC and passes reflection/layout checks; cache versioning and fallback behavior are tested.
+
+## Phase 4 — Game rendering feature parity
+
+- Implement vertex/index/constant buffers, textures, views, samplers and upload/readback paths.
+- Translate Xbox 360 texture formats, tiled/swizzled layouts, packed formats and endian-sensitive data correctly.
+- Implement render-target/depth-stencil binding, MRT, depth behavior, blend/rasterizer state, viewport/scissor and MSAA resolve paths.
+- Handle SRV/RTV/DSV conflicts and resource transitions/hazards explicitly.
+- Port utility shaders and UI/movie paths required to reach the game.
+- Preserve the existing guest-facing resource semantics and avoid changes to game logic.
+
+**Exit criteria:** deterministic image comparisons and functional tests for UI, movies, menus, representative effects, depth, MRT and MSAA; no unexplained rendering corruption.
+
+## Phase 5 — Compatibility, diagnostics and performance
+
+- Test on multiple D3D11 feature levels and vendor drivers; record unsupported capabilities rather than silently assuming them.
+- Capture and inspect representative frames with RenderDoc or equivalent tooling.
+- Profile CPU submission, shader compilation, upload bandwidth, GPU time and synchronization stalls.
+- Evaluate the Intel HD Graphics 4400 separately. Its age and feature/driver limitations make compatibility and performance uncertain; do not promise 720p/20–30 FPS before measurement.
+- Add regression tests and document known limitations and fallback behavior.
+
+**Exit criteria:** reproducible test matrix, documented known issues, no critical validation errors, and measured performance data for each tested GPU/driver combination.
+
+## Phase 6 — Release hardening
+
+- Verify clean configure/build from a fresh checkout including submodules.
+- Verify D3D11 runtime startup, resize, present, shutdown/restart and device failure behavior.
+- Verify D3D12 and Vulkan regression paths.
+- Document required Windows SDK/compiler/runtime components, supported feature levels, shader cache generation and troubleshooting.
+- Prepare a release candidate only after the compatibility and regression matrix is complete.
+
+**Exit criteria:** reproducible clean build and runtime validation on explicitly listed supported hardware; all known limitations documented.
+
+## Explicit non-goals
+
+- No changes to game logic, static recompilation output or guest executable behavior.
+- No removal of D3D12 or Vulkan.
+- No claim of universal D3D11 compatibility.
+- No guaranteed performance target on Intel HD 4400 or any other GPU without measurements.
+- No treating stubs, successful compilation, or a clear/present demo as full game-rendering support.
+
+## Current status
+
+- [x] Forks of UnleashedRecomp and XenosRecomp are available under `HakimDev-tech`.
+- [ ] Plume writable fork / submodule strategy resolved.
+- [ ] Phase 0 interface and compatibility audit completed.
+- [ ] Phase 1 implementation started.

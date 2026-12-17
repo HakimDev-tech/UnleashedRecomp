@@ -146,6 +146,17 @@ int main(int argc, char** argv)
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*s(\d+)_SamplerDescriptorIndex\s*\])"),
         "g_SamplerDescriptorHeap[$1]");
+    // Texture descriptor fields are remapped to the matching physical slot
+    // by the same SharedConstants virtualization path.
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_Texture2DDescriptorHeap\s*\[\s*s(\d+)_Texture2DDescriptorIndex\s*\])"),
+        "g_Texture2DDescriptorHeap[$1]");
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_Texture3DDescriptorHeap\s*\[\s*s(\d+)_Texture3DDescriptorIndex\s*\])"),
+        "g_Texture3DDescriptorHeap[$1]");
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_TextureCubeDescriptorHeap\s*\[\s*s(\d+)_TextureCubeDescriptorIndex\s*\])"),
+        "g_TextureCubeDescriptorHeap[$1]");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
     // D3DPreprocess tokenizes the HLSL 64-bit suffix as "1ul l".

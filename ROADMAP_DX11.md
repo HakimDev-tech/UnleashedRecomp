@@ -121,4 +121,12 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - [x] Initial `D3D11CommandQueue` / `D3D11CommandList` pair added to Plume with explicit lifecycle, deferred-context ownership, list validation, and event-query completion semantics.
 - [x] D3D11 queue supports only `DIRECT`; `COMPUTE` and `COPY` queue creation is rejected. Draws are also rejected until graphics pipeline/resource binding exists.
 - [ ] `D3D11CommandQueue::createSwapChain` still returns an explicit failure; the native swapchain helper is not yet a `RenderSwapChain`.
-- [ ] The new D3D11 command queue/list code has not been compiled or run on Windows. Lifecycle, synchronization, device-removal, and debug-layer smoke tests remain mandatory.
+- [x] Plume now contains a first `D3D11RenderInterface` / `D3D11RenderDevice` factory for explicit DXBC backend construction, with conservative capabilities and explicit failure for unimplemented device factories.
+- [x] Plume D3D11 resource wrappers added: buffers (DEFAULT/UPLOAD/READBACK), 1D/2D/3D textures, texture views, framebuffer attachments, samplers, finite descriptor sets, and DXBC container validation/storage.
+- [x] Plume D3D11 graphics pipeline added: VS/GS/PS object creation from DXBC, input layout, rasterizer, blend and depth-stencil state objects, pipeline-layout validation, and per-stage register collision checks for SM5 (no register spaces).
+- [x] D3D11 command lists now bind graphics pipelines, push-constant CBVs, CBV/SRV/sampler descriptor entries, root CBVs, vertex/index buffers, viewports/scissors and framebuffers; draw and color/depth-stencil clear calls are implemented with argument, range, ownership and state validation.
+- [x] D3D11 raw byte-address SRV descriptors are supported; unsupported structured/formatted buffers, UAV descriptor bindings, read-write descriptor ranges, compute/ray tracing, copies/resolves, query pools, pools, dynamic depth bias and capture remain explicitly unavailable.
+- [x] Added `.github/workflows/d3d11-windows.yml` to configure and compile the Plume target with MSVC on Windows for D3D11 changes.
+- [ ] `D3D11CommandQueue::createSwapChain` still returns an explicit failure; the native swapchain helper is not yet a `RenderSwapChain`.
+- [ ] DXBC compilation from XenosRecomp is not implemented; Plume currently accepts and loads already-compiled DXBC only.
+- [ ] The new D3D11 code has not yet passed a Windows build or runtime test. CI is running; device/resource/command-list smoke tests and debug-layer validation remain mandatory.

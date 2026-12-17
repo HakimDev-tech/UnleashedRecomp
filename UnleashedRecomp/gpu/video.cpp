@@ -806,16 +806,19 @@ static void LoadEmbeddedResources()
 #ifdef UNLEASHED_RECOMP_DXBC_CACHE
     else if (IsD3D11Backend())
     {
-        // The DXBC payload is independent from the DXIL/SPIR-V caches and is
-        // decompressed once here, then retained for the lifetime of the device.
-        g_dxbcShaderCache = std::make_unique<uint8_t[]>(g_dxbcCacheDecompressedSize);
-        const size_t decompressedSize = ZSTD_decompress(
-            g_dxbcShaderCache.get(), g_dxbcCacheDecompressedSize,
-            g_compressedDxbcCache, g_dxbcCacheCompressedSize);
-        if (ZSTD_isError(decompressedSize) || decompressedSize != g_dxbcCacheDecompressedSize)
+        // The DXBC payload is independent from the DXIL/SPIR-V caches. Keep
+        // its decompressed storage resident and never decompress it twice.
+        if (!g_dxbcShaderCache)
         {
-            g_dxbcShaderCache.reset();
-            assert(false && "Failed to decompress the embedded DXBC shader cache.");
+            g_dxbcShaderCache = std::make_unique<uint8_t[]>(g_dxbcCacheDecompressedSize);
+            const size_t decompressedSize = ZSTD_decompress(
+                g_dxbcShaderCache.get(), g_dxbcCacheDecompressedSize,
+                g_compressedDxbcCache, g_dxbcCacheCompressedSize);
+            if (ZSTD_isError(decompressedSize) || decompressedSize != g_dxbcCacheDecompressedSize)
+            {
+                g_dxbcShaderCache.reset();
+                assert(false && "Failed to decompress the embedded DXBC shader cache.");
+            }
         }
     }
 #endif

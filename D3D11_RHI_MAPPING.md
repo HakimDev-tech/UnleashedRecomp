@@ -176,3 +176,17 @@ The implementation should use WRL `Microsoft::WRL::ComPtr` for COM ownership and
 - `D3D11CommandFence` / `D3D11CommandSemaphore`: explicit query-backed synchronization wrappers with documented CPU/GPU semantics.
 
 Do not start by copying the D3D12 descriptor heap allocator or D3D12 resource-state tracker. Those mechanisms are backend-specific and would encode the wrong synchronization model for D3D11.
+
+### Root constant-buffer binding semantics
+
+The source-level trace resolves the one graphics root-descriptor call site more precisely:
+
+- The non-Vulkan pipeline layout declares root descriptors 0, 1 and 2 as `CONSTANT_BUFFER`.
+- Root descriptor 0 receives the vertex constant upload allocation.
+- Root descriptor 1 receives the pixel constant upload allocation.
+- Root descriptor 2 receives shared constants; the gamma-correction pass also uses root descriptor 2 for its small constants.
+- The Vulkan path instead passes the corresponding 64-bit device address through push constants.
+
+This is not a general arbitrary GPU-address feature in the current renderer path: it is a dynamic constant-buffer binding contract. A D3D11 implementation can represent it using dynamic constant buffers and `VSSetConstantBuffers` / `PSSetConstantBuffers` (plus other stage bindings only if shader reflection proves they are needed), provided it correctly handles allocation offsets and D3D11 constant-buffer offset alignment/range limits. D3D11.1 constant-buffer range binding may be used when available; the baseline path must otherwise use per-allocation buffer objects or a safe update strategy. The implementation must not pass a raw fake device address to HLSL.
+
+The upload allocator currently creates a large mapped upload buffer and suballocates aligned ranges. Its current `0x100` alignment is stricter than the classic D3D11 constant-buffer 16-byte requirement, but D3D11.0 cannot bind an arbitrary subrange of a constant buffer. The backend therefore needs an explicit strategy for suballocated CBVs (D3D11.1 range binding with capability checks, or dedicated/rotated constant-buffer objects) and must preserve in-flight data until the GPU has consumed it.

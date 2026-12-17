@@ -255,3 +255,13 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - UnleashedRecomp commit `01d8c72761516997a2592d7ad4b8f2a8075fe0c4` : gitlink `tools/XenosRecomp` mis à jour vers ce correctif sur la branche de travail.
 - Nouveaux runs déclenchés : DXBC SM5 `50125248304` et build Windows x64 `50125248301`. Statut initial : queued ; résultat non encore validé.
 - Le build complet ne doit pas être déclaré réussi avant compilation C++ complète, packaging ZIP et inspection de l'absence des assets privés dans l'archive.
+
+
+### Diagnostic crash XenosRecomp — 2026-12-17
+
+- Build Windows run `50125293041` a échoué pendant l'exécution de `XenosRecomp.exe`, après la génération PPC, avec le code Windows `0xC0000409`. Ce code seul ne permet pas d'identifier la cause exacte.
+- Le code source comportait une assertion immédiate `assert(spirv != nullptr)` après compilation DXC, ainsi qu'un arrêt immédiat si la compilation DXBC échouait. Ces chemins pouvaient masquer le shader et la raison exacte de l'échec.
+- XenosRecomp commit `144372c992b55750ed143da6e6120218d4e04b3e` : remplace ces arrêts non diagnostiqués par un message contenant le hash du shader, exporte le HLSL fautif via `XENOS_RECOMP_DUMP_DXBC_HLSL` et retourne un code d'erreur contrôlé. Le diagnostic couvre les échecs SPIR-V et DXBC.
+- UnleashedRecomp commit `e07b9aeb660aa17833a7249a16593f61403e9162` : gitlink `tools/XenosRecomp` mis à jour vers ce commit.
+- Run `50127113603` utilise encore le générateur précédent ; au dernier contrôle il compilait l'application et n'avait pas encore rendu de résultat.
+- **À valider :** le prochain build doit fournir le hash du shader, le diagnostic du compilateur et l'artefact HLSL si un shader échoue. Le code de sortie 0 est nécessaire mais pas suffisant ; le build complet et le ZIP restent à valider.

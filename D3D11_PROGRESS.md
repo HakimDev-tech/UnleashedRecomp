@@ -265,3 +265,12 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - UnleashedRecomp commit `e07b9aeb660aa17833a7249a16593f61403e9162` : gitlink `tools/XenosRecomp` mis à jour vers ce commit.
 - Run `50127113603` utilise encore le générateur précédent ; au dernier contrôle il compilait l'application et n'avait pas encore rendu de résultat.
 - **À valider :** le prochain build doit fournir le hash du shader, le diagnostic du compilateur et l'artefact HLSL si un shader échoue. Le code de sortie 0 est nécessaire mais pas suffisant ; le build complet et le ZIP restent à valider.
+
+
+### Correction complémentaire matrice projection — 2026-12-17
+
+- Le journal du run `50127113603` a également révélé que le correctif du nommage des helpers de tableaux avait laissé un ancien appel `g_MtxProjection(index)` dans la construction de la matrice SPIR-V.
+- Après renommage des helpers en `XenosRecomp_ConstantAt_<nom>`, cet appel n'était plus valide. La génération DXIL/SPIR-V pouvait donc échouer avant la compilation DXBC.
+- XenosRecomp commit `6bca978f2c83c06f63d219ba1d45d62caf79b79e` : l'initialisation de `mtxProjection` utilise désormais `XenosRecomp_ConstantAt_g_MtxProjection(index)`. Le chemin DXBC conserve les accès tableau HLSL `g_MtxProjection[index]`.
+- UnleashedRecomp commit `ba1e7b9bf1e1065850d34053ffc350edb33d0b4a` : gitlink mis à jour vers le correctif.
+- **À valider :** génération SPIR-V/DXIL, puis DXBC réel du jeu. Les builds lancés sur le commit précédent ne contiennent pas cette correction.

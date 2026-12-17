@@ -77,7 +77,11 @@ int main(int argc, char** argv)
 
     ID3DBlob* preprocessed = nullptr;
     ID3DBlob* diagnostics = nullptr;
-    const D3D_SHADER_MACRO macros[] = { { "UNLEASHED_RECOMP", "1" }, { nullptr, nullptr } };
+    const D3D_SHADER_MACRO macros[] = {
+        { "UNLEASHED_RECOMP", "1" },
+        { "XENOS_RECOMP_DXBC", "1" },
+        { nullptr, nullptr }
+    };
     HRESULT hr = D3DPreprocess(
         source.data(), source.size(), inputPath.c_str(), macros,
         D3D_COMPILE_STANDARD_FILE_INCLUDE, &preprocessed, &diagnostics);
@@ -130,16 +134,6 @@ int main(int argc, char** argv)
         std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*\])"), "g_SamplerDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
-    // D3DPreprocess may emit the multiline empty-argument macro without
-    // preserving its continuation slashes. Rebuild it as a single-line
-    // object-like macro so the declarations remain inside the cbuffer.
-    sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(#\s*define\s+DEFINE_SHARED_CONSTANTS\s*\(\s*\)[\s\S]*?float\s+g_AlphaThreshold\s*:\s*packoffset\s*\(\s*c17\.x\s*\)\s*;)"),
-        "#define DEFINE_SHARED_CONSTANTS uint g_Booleans : packoffset(c16.x); uint g_SwappedTexcoords : packoffset(c16.y); float2 g_HalfPixelOffset : packoffset(c16.z); float g_AlphaThreshold : packoffset(c17.x);");
-    sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(\bDEFINE_SHARED_CONSTANTS\s*\(\s*\))"),
-        "DEFINE_SHARED_CONSTANTS");
-
     if (std::getenv("UNLEASHED_DXBC_DUMP_PREPROCESSED")) {
         std::ofstream dump("build/dxbc-preprocessed.hlsl", std::ios::binary);
         if (dump) dump << sm5Source;

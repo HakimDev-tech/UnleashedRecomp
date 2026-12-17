@@ -3,6 +3,8 @@ name: DXBC SM5 shader validation
 on:
   push:
     paths:
+      - "UnleashedRecomp/CMakeLists.txt"
+      - "UnleashedRecomp/gpu/video.cpp"
       - "UnleashedRecomp/tools/dxbc_shader_compiler.cpp"
       - "UnleashedRecomp/gpu/shader/**"
       - "UnleashedRecomp/gpu/imgui/**"
@@ -11,6 +13,8 @@ on:
       - ".github/workflows/dxbc-sm5.yml"
   pull_request:
     paths:
+      - "UnleashedRecomp/CMakeLists.txt"
+      - "UnleashedRecomp/gpu/video.cpp"
       - "UnleashedRecomp/tools/dxbc_shader_compiler.cpp"
       - "UnleashedRecomp/gpu/shader/**"
       - "UnleashedRecomp/gpu/imgui/**"

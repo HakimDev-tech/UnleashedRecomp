@@ -145,3 +145,34 @@ Les exécutions intermédiaires `d15c5486` et `5cc674c9` ont échoué pendant la
 **État :** correctif et tests étendus poussés sur la branche ; validation Windows/FXC en attente.
 
 - **2026-12-17 — samplers DXBC :** scanner lexical durci, fixture multi-slots (0/5/10/15), contrôle d'identifiant suffixé et assertions CI. Compilation DXBC validée sur `979eadfc` ; assertions CI du dernier workflow encore en attente sur `0e67df39`.
+
+
+## Plume — validation du binding des 16 samplers — 2026-12-17
+
+### Audit du chemin runtime
+
+- `D3D11DescriptorSet::setSampler` stocke chaque objet `ID3D11SamplerState` dans l'entrée logique correspondante.
+- `setGraphicsDescriptorSet` conserve le descriptor set bindless ; la résolution physique est réalisée au binding du root descriptor.
+- Le chemin général `setGraphicsRootDescriptor` lit les 16 indices sampler de `SharedConstants`, vérifie que chaque entrée est assignée, lie les samplers aux slots physiques 0–15 pour VS/GS/PS et réécrit les indices en 0–15.
+- Le test antérieur ne contrôlait qu'un sampler logique ; il ne prouvait pas le contenu réel des slots.
+
+### Test ajouté dans Plume
+
+- Création de deux tables de samplers bindless, avec 16 objets sampler distincts chacune.
+- Affectation des samplers logiques à deux plages d'indices distinctes (100–115 et 200–215).
+- Rebinding de la seconde table avant le remapping de `SharedConstants`.
+- Revalidation du remapping complet juste avant l'exécution du test, après le scénario gamma utilisant un constant buffer compact.
+- Inspection des objets réellement liés sur le contexte immédiat via `VSGetSamplers`, `GSGetSamplers` et `PSGetSamplers`, pour les 16 slots ; comparaison des pointeurs COM avec les 16 objets attendus de la table remplacée.
+- Le scénario ImGui conserve un sampler valide à l'entrée zéro, nécessaire à son binding direct sur s0.
+
+### Commits Plume
+
+- `477fc9f4` — première version du test 16 slots et rebinding.
+- `c6a2a2c0` — vérification des trois stages graphiques.
+- `223bd2d3` — maintien de l'entrée zéro requise par le layout ImGui.
+- `ffe4d06f` — entrée zéro alignée sur l'objet sampler de remplacement.
+- `d503e393` — remapping complet réappliqué avant les assertions finales WARP.
+
+### Validation
+
+Le run `50060944425` sur `477fc9f4` a échoué pendant le smoke test : le layout ImGui exigeait un sampler initialisé à l'entrée zéro. Ce défaut a été corrigé dans les commits suivants. Le run `50061205971` sur `d503e393` était en cours lors de la mise à jour ; la validation WARP du nouveau test n'est pas encore confirmée.

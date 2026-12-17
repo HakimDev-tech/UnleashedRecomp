@@ -63,7 +63,7 @@ jobs:
           Copy-Item .\\private\\* .\\UnleashedRecompLib\\private -Recurse -Force
 
       - name: Configure Release
-        run: cmake . --preset ${{ env.CMAKE_PRESET }} -DSDL2MIXER_VORBIS=VORBISFILE
+        run: cmake . --preset ${{ env.CMAKE_PRESET }} -DSDL2MIXER_VORBIS=VORBISFILE -DXENOS_RECOMP_DXBC=ON
 
       - name: Build UnleashedRecomp
         env:

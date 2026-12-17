@@ -149,6 +149,38 @@ int main(int argc, char** argv)
         if (lineEnd == std::string::npos) break;
         pushConstantPosition = sm5Source.find("ConstantBuffer", lineEnd + 1);
     }
+    // ImGui's push-constant struct is bound at b0. Materialize its fields
+    // with explicit packoffsets so the SM5 cbuffer layout matches the C++ ABI.
+    size_t imguiPushPosition = sm5Source.find("ConstantBuffer");
+    while (imguiPushPosition != std::string::npos) {
+        const size_t lineEnd = sm5Source.find('\n', imguiPushPosition);
+        const size_t lineLength = (lineEnd == std::string::npos
+            ? sm5Source.size() : lineEnd) - imguiPushPosition;
+        const std::string declaration = sm5Source.substr(
+            imguiPushPosition, lineLength);
+        if (declaration.find("g_PushConstants") != std::string::npos &&
+            declaration.find("b0") != std::string::npos) {
+            sm5Source.replace(imguiPushPosition, lineLength,
+                "cbuffer PushConstants : register(b0) { "
+                "float2 BoundsMin : packoffset(c0.x); "
+                "float2 BoundsMax : packoffset(c0.z); "
+                "uint GradientTopLeft : packoffset(c1.x); "
+                "uint GradientTopRight : packoffset(c1.y); "
+                "uint GradientBottomRight : packoffset(c1.z); "
+                "uint GradientBottomLeft : packoffset(c1.w); "
+                "uint ShaderModifier : packoffset(c2.x); "
+                "uint Texture2DDescriptorIndex : packoffset(c2.y); "
+                "float2 DisplaySize : packoffset(c2.z); "
+                "float2 InverseDisplaySize : packoffset(c3.x); "
+                "float2 Origin : packoffset(c3.z); "
+                "float2 Scale : packoffset(c4.x); "
+                "float2 ProceduralOrigin : packoffset(c4.z); "
+                "float Outline : packoffset(c5.x); };");
+            break;
+        }
+        if (lineEnd == std::string::npos) break;
+        imguiPushPosition = sm5Source.find("ConstantBuffer", lineEnd + 1);
+    }
     replaceAll(sm5Source, "g_PushConstants . ResourceDescriptorIndex",
         "ResourceDescriptorIndex");
     size_t pushConstantMember = sm5Source.find("g_PushConstants");
@@ -175,6 +207,13 @@ int main(int argc, char** argv)
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(g_PushConstants\s*\.\s*ResourceDescriptorIndex)"),
         "ResourceDescriptorIndex");
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_PushConstants\s*\.\s*(\w+))"), "$1");
+    // ImGui's descriptor table reserves slot zero and Plume remaps every
+    // sampled texture to physical slot one (the high bit is only a font flag).
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_Texture2DDescriptorHeap\s*\[\s*Texture2DDescriptorIndex\s*&\s*0x7FFFFFFF\s*\])"),
+        "g_Texture2DDescriptorHeap[1]");
     // D3DPreprocess normalizes whitespace in register declarations. Regex
     // matching keeps the SM5 transform independent of that formatting.
     sm5Source = std::regex_replace(sm5Source,

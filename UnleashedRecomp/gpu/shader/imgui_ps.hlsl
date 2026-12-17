@@ -78,12 +78,12 @@ float median(float r, float g, float b)
     return max(min(r, g), min(max(r, g), b));
 }
 
-float4 SampleSdfFont(float4 color, Texture2D<float4> texture, float2 uv, float2 screenTexSize)
+float4 SampleSdfFont(float4 color, Texture2D<float4> sampledTexture, float2 uv, float2 screenTexSize)
 {
-    float4 textureColor = texture.Sample(g_SamplerDescriptorHeap[0], uv);
+    float4 textureColor = sampledTexture.Sample(g_SamplerDescriptorHeap[0], uv);
     
     uint width, height;
-    texture.GetDimensions(width, height);
+    sampledTexture.GetDimensions(width, height);
             
     float pxRange = 8.0;
     float2 unitRange = pxRange / float2(width, height);
@@ -130,7 +130,7 @@ float4 main(in Interpolators interpolators) : SV_Target
     
     if (g_PushConstants.Texture2DDescriptorIndex != 0)
     {
-        Texture2D<float4> texture = g_Texture2DDescriptorHeap[g_PushConstants.Texture2DDescriptorIndex & 0x7FFFFFFF];
+        Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[g_PushConstants.Texture2DDescriptorIndex & 0x7FFFFFFF];
         
         if ((g_PushConstants.Texture2DDescriptorIndex & 0x80000000) != 0)
         {
@@ -157,10 +157,10 @@ float4 main(in Interpolators interpolators) : SV_Target
                 float2 lowQualityUV = interpolators.UV - fracPart * uvStep;
                 float2 screenTexSize = 1.0 / uvStep;
                 
-                float4 topLeft = SampleSdfFont(color, texture, lowQualityUV + float2(0, 0), screenTexSize);
-                float4 topRight = SampleSdfFont(color, texture, lowQualityUV + float2(uvStep.x, 0), screenTexSize);
-                float4 bottomLeft = SampleSdfFont(color, texture, lowQualityUV + float2(0, uvStep.y), screenTexSize);
-                float4 bottomRight = SampleSdfFont(color, texture, lowQualityUV + uvStep.xy, screenTexSize);
+                float4 topLeft = SampleSdfFont(color, sampledTexture, lowQualityUV + float2(0, 0), screenTexSize);
+                float4 topRight = SampleSdfFont(color, sampledTexture, lowQualityUV + float2(uvStep.x, 0), screenTexSize);
+                float4 bottomLeft = SampleSdfFont(color, sampledTexture, lowQualityUV + float2(0, uvStep.y), screenTexSize);
+                float4 bottomRight = SampleSdfFont(color, sampledTexture, lowQualityUV + uvStep.xy, screenTexSize);
                 
                 float4 top = lerp(topLeft, topRight, fracPart.x);
                 float4 bottom = lerp(bottomLeft, bottomRight, fracPart.x);
@@ -169,12 +169,12 @@ float4 main(in Interpolators interpolators) : SV_Target
             }
             else
             {
-                color = SampleSdfFont(color, texture, interpolators.UV, 1.0 / fwidth(interpolators.UV));
+                color = SampleSdfFont(color, sampledTexture, interpolators.UV, 1.0 / fwidth(interpolators.UV));
             }
         }
         else
         {
-            color *= texture.Sample(g_SamplerDescriptorHeap[0], interpolators.UV);
+            color *= sampledTexture.Sample(g_SamplerDescriptorHeap[0], interpolators.UV);
         }
     }
     

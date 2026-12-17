@@ -118,3 +118,28 @@ Sources auditées :
 
 - **2026-12-17 — audit MSAA :** confirmation statique du remapping descriptorIndex → SRV → t0 ; aucune correction nécessaire à ce stade. Validation en jeu et sur GPU physique toujours en attente.
 - **2026-12-17 — création du journal :** consolidation de l'état connu des branches UnleashedRecomp et Plume, des commits et des validations CI. Progression indicative initiale : 65 %.
+
+
+## Audit des samplers DXBC — 2026-12-17
+
+### Modifications réalisées
+
+- Remplacement de la réécriture globale par une analyse lexicale limitée au code HLSL après la déclaration du champ `packoffset`.
+- Les commentaires de ligne, commentaires de bloc et chaînes entre guillemets sont ignorés par le scanner ; les identifiants sont traités comme des tokens complets, ce qui évite de modifier un identifiant plus long partageant le même préfixe.
+- La correspondance des slots est exercée sur quatre champs : `s0` (c12.x → 0), `s5` (c13.y → 5), `s10` (c14.z → 10) et `s15` (c15.w → 15).
+- La fixture transmet ces quatre champs à `sample2DWithSampler` et contient aussi un identifiant suffixé (`s0_SamplerDescriptorIndexExtra`) pour contrôler les frontières de token.
+- Le workflow DXBC vérifie que les quatre arguments sont réécrits en littéraux physiques et que l'identifiant suffixé reste intact.
+
+### Commits
+
+- `d15c5486` — première tentative de durcissement lexical ; remplacée après détection d'un problème d'échappement.
+- `979eadfc` — scanner lexical final, sans réécriture des commentaires/chaînes et avec frontières d'identifiants.
+- `5cc674c9` — extension de la fixture aux slots multiples.
+- `ee24bbf0` — ajout du cas d'identifiant suffixé.
+- `f69a76b9` — assertions CI pour les slots 0, 5, 10 et 15 et l'identifiant suffixé.
+
+### Validation
+
+Les exécutions déclenchées sur les commits intermédiaires `d15c5486` et `5cc674c9` ont échoué pendant la compilation du compilateur C++, avant les étapes de compilation HLSL. Ces commits sont antérieurs à la correction finale du scanner. Le run correspondant au HEAD `f69a76b9` était encore en cours lors de cette mise à jour ; aucune réussite CI n'est donc revendiquée à ce stade.
+
+**État :** correctif et tests étendus poussés sur la branche ; validation Windows/FXC en attente.

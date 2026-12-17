@@ -106,6 +106,8 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 
 - [x] Forks of UnleashedRecomp and XenosRecomp are available under `HakimDev-tech`.
 - [x] Plume writable fork created; `.gitmodules` now points both Plume and XenosRecomp to the user's forks, with current gitlink commits verified.
-- [ ] Phase 0 interface and compatibility audit completed (initial Plume RHI, CMake and shader-build audit documented; full usage/format/SM5 compatibility matrix remains).
+- [ ] Phase 0 interface and compatibility audit completed (Plume pure-virtual RHI surface and D3D12-only abstractions mapped in `D3D11_RHI_MAPPING.md`; XenosRecomp's hard-coded SM6 targets, DXIL/SPIR-V-only cache and specialization-library path documented; repository-wide call-site and format/texture compatibility inventory remains).
 - [x] Phase 1 started: explicit `GraphicsBackend` enum added in `video.cpp`; existing Vulkan/D3D12 selection paths migrated from the `g_vulkan` boolean.
 - [ ] Phase 1 complete: D3D11 Plume implementation, Windows CMake integration, explicit API selection and safe fallback policy remain to be implemented.
+- [x] Published `D3D11_BACKEND_AUDIT.md` and `D3D11_RHI_MAPPING.md` with the initial backend audit, mandatory interface surface, D3D11 translation strategy and shader-toolchain constraints.
+- [ ] No D3D11 runtime implementation or Windows build has been validated yet.

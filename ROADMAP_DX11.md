@@ -9,7 +9,7 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 ## Repository topology and constraints
 
 - `UnleashedRecomp` owns the application integration, including `UnleashedRecomp/gpu/video.cpp`.
-- `tools/XenosRecomp` is a Git submodule pointing to `hedge-dev/XenosRecomp`; the separately forked `HakimDev-tech/XenosRecomp` is not automatically used by this parent repository. Its submodule reference must be deliberately updated when a change in that dependency is required.
+- `tools/XenosRecomp` is a Git submodule whose URL in `.gitmodules` now points to `HakimDev-tech/XenosRecomp`; its current gitlink commit was verified to exist in that fork.
 - `thirdparty/plume` is a Git submodule pointing to `renderbag/plume`, not a directory tracked as ordinary files by this repository. Plume backend source changes therefore require a separately writable Plume fork and a deliberate submodule pointer update. Do not attempt to commit files inside the checked-out submodule as if they belonged to this repository.
 - Existing shader cache data includes backend-specific DXIL and SPIR-V payloads. A D3D11 implementation must add DXBC without removing or invalidating existing caches.
 - The current renderer uses Plume abstractions for queues, command lists, synchronization, descriptors, resources, framebuffers, pipelines and swapchains. A D3D11 backend must satisfy the actual interface contracts rather than only expose a device and swapchain.
@@ -105,7 +105,7 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 ## Current status
 
 - [x] Forks of UnleashedRecomp and XenosRecomp are available under `HakimDev-tech`.
-- [ ] Plume writable fork / submodule strategy resolved.
-- [ ] Phase 0 interface and compatibility audit completed (repository topology and renderer-selection audit started; Plume API audit remains).
+- [x] Plume writable fork created; `.gitmodules` now points both Plume and XenosRecomp to the user's forks, with current gitlink commits verified.
+- [ ] Phase 0 interface and compatibility audit completed (initial Plume RHI, CMake and shader-build audit documented; full usage/format/SM5 compatibility matrix remains).
 - [x] Phase 1 started: explicit `GraphicsBackend` enum added in `video.cpp`; existing Vulkan/D3D12 selection paths migrated from the `g_vulkan` boolean.
 - [ ] Phase 1 complete: Plume D3D11 integration boundary and build configuration remain blocked on a writable Plume submodule fork.

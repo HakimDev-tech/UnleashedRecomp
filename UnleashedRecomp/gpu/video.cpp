@@ -803,6 +803,7 @@ static void LoadEmbeddedResources()
         g_shaderCache = std::make_unique<uint8_t[]>(g_spirvCacheDecompressedSize);
         ZSTD_decompress(g_shaderCache.get(), g_spirvCacheDecompressedSize, g_compressedSpirvCache, g_spirvCacheCompressedSize);
     }
+#ifdef _WIN32
     else if (IsD3D11Backend())
     {
         // The DXBC payload is independent from the DXIL/SPIR-V caches and is
@@ -817,6 +818,7 @@ static void LoadEmbeddedResources()
             assert(false && "Failed to decompress the embedded DXBC shader cache.");
         }
     }
+#endif
 #ifdef UNLEASHED_RECOMP_D3D12
     else
     {
@@ -3883,6 +3885,7 @@ static void ProcSetScissorRect(const RenderCommand& cmd)
     SetDirtyValue<int32_t>(g_dirtyStates.scissorRect, g_scissorRect.right, args.right);
 }
 
+#ifdef _WIN32
 static const DxbcShaderCacheEntry* FindDxbcShaderCacheEntry(XXH64_hash_t hash)
 {
     auto end = g_dxbcShaderCacheEntries + g_shaderCacheEntryCount;
@@ -3894,11 +3897,15 @@ static const DxbcShaderCacheEntry* FindDxbcShaderCacheEntry(XXH64_hash_t hash)
 
     return findResult != end && findResult->hash == hash ? findResult : nullptr;
 }
+#endif
 
 static RenderShader* GetOrLinkShader(GuestShader* guestShader, uint32_t specConstants)
 {
-    if (IsVulkanBackend() || IsD3D11Backend() ||
-        guestShader->shaderCacheEntry == nullptr ||
+    if (IsVulkanBackend()
+#ifdef _WIN32
+        || IsD3D11Backend()
+#endif
+        || guestShader->shaderCacheEntry == nullptr ||
         guestShader->shaderCacheEntry->specConstantsMask == 0)
     {
         std::lock_guard lock(guestShader->mutex);
@@ -3917,6 +3924,7 @@ static RenderShader* GetOrLinkShader(GuestShader* guestShader, uint32_t specCons
 
                 guestShader->shader = g_device->createShader(decoded.data(), decoded.size(), "main", RenderShaderFormat::SPIRV);
             }
+#ifdef _WIN32
             else if (IsD3D11Backend())
             {
                 const auto* dxbcEntry = FindDxbcShaderCacheEntry(guestShader->shaderCacheEntry->hash);
@@ -3930,6 +3938,7 @@ static RenderShader* GetOrLinkShader(GuestShader* guestShader, uint32_t specCons
                     g_dxbcShaderCache.get() + dxbcEntry->offset,
                     dxbcEntry->size, "main", RenderShaderFormat::DXBC);
             }
+#endif
             else
             {
                 guestShader->shader = g_device->createShader(g_shaderCache.get() + guestShader->shaderCacheEntry->dxilOffset,

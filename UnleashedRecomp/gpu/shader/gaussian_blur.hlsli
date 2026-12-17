@@ -3,7 +3,7 @@
 #ifdef __spirv__
 
 #define g_ViewportSize vk::RawBufferLoad<float4>(g_PushConstants.PixelShaderConstants + 384, 0x10)
-#define g_offsets(INDEX) select((INDEX) < 74, vk::RawBufferLoad<float4>(g_PushConstants.PixelShaderConstants + (150 + min(INDEX, 73)) * 16, 0x10), 0.0)
+#define GET_OFFSETS(INDEX) select((INDEX) < 74, vk::RawBufferLoad<float4>(g_PushConstants.PixelShaderConstants + (150 + min(INDEX, 73)) * 16, 0x10), 0.0)
 #define g_weights vk::RawBufferLoad<float4>(g_PushConstants.PixelShaderConstants + 2656, 0x10)
 
 #define s0_Texture2DDescriptorIndex vk::RawBufferLoad<uint>(g_PushConstants.SharedConstants + 0)
@@ -15,7 +15,7 @@ cbuffer PixelShaderConstants : register(b1, space4)
 {
     float4 g_ViewportSize : packoffset(c24);
     float4 g_offsets[2] : packoffset(c150);
-#define g_offsets(INDEX) select((INDEX) < 74, g_offsets[min(INDEX, 73)], 0.0)
+#define GET_OFFSETS(INDEX) select((INDEX) < 74, g_offsets[min(INDEX, 73)], 0.0)
     float4 g_weights : packoffset(c166);
 };
 
@@ -52,9 +52,9 @@ float4 main(in float4 iPosition : SV_Position, in float4 iTexCoord0 : TEXCOORD0)
         scale = g_ViewportSize.x / 640.0;
     
     float2 offsets[3];
-    offsets[0] = g_offsets(0).xy * scale;
-    offsets[1] = g_offsets(0).zw * scale;
-    offsets[2] = g_offsets(1).xy * scale;
+    offsets[0] = GET_OFFSETS(0).xy * scale;
+    offsets[1] = GET_OFFSETS(0).zw * scale;
+    offsets[2] = GET_OFFSETS(1).xy * scale;
     
     float4 color = 0.0;
     float weightSum = 0.0;

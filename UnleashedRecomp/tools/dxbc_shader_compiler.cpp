@@ -314,33 +314,63 @@ int main(int argc, char** argv)
         descriptorBindings.push_back({ field, heap, slot });
     }
     for (const auto &binding : descriptorBindings) {
-        const std::regex accessPattern(binding.heap +
-            R"(\s*\[\s*)" + binding.field + R"(\s*\])");
-        sm5Source = std::regex_replace(sm5Source, accessPattern,
-            binding.heap + "[" + std::to_string(binding.slot) + "]");
-
-        // FXC SM5 requires sampler-array indices to be compile-time literals.
-        // The D3D11 descriptor virtualization path maps each shared sampler
-        // field to a fixed physical slot, so propagate that mapping to helper
-        // arguments as well (for example tfetch2D(..., s0_SamplerDescriptorIndex, ...)).
         if (binding.heap == "g_SamplerDescriptorHeap") {
-            // Locate the actual SharedConstants field declaration rather
-            // than the first textual occurrence (which could be a comment).
-            // Only rewrite tokens after that declaration, preserving its name
-            // and avoiding accidental edits to unrelated source text.
+            // Rewrite the declared identifier only in HLSL code, not in
+            // comments or quoted literals. Token boundaries prevent edits to
+            // similarly named identifiers (for example s1_...Extra).
             const std::regex fieldDeclaration(
                 "uint\\s+" + binding.field +
-                R"(\s*:\s*packoffset\s*\(\s*c[0-9]+\s*\.\s*[xyzw]\s*\)\s*;)");
+                R"(\\s*:\\s*packoffset\\s*\\(\\s*c[0-9]+\\s*\\.\\s*[xyzw]\\s*\\)\\s*;)");
             std::smatch declarationMatch;
-            if (std::regex_search(sm5Source, declarationMatch, fieldDeclaration)) {
-                const size_t useStart = static_cast<size_t>(
-                    declarationMatch.position() + declarationMatch.length());
-                const std::string suffix = sm5Source.substr(useStart);
-                const std::regex fieldUse("\\b" + binding.field + "\\b");
-                sm5Source.replace(useStart, std::string::npos,
-                    std::regex_replace(suffix, fieldUse,
-                        std::to_string(binding.slot)));
+            if (!std::regex_search(sm5Source, declarationMatch, fieldDeclaration))
+                continue;
+
+            const size_t useStart = static_cast<size_t>(
+                declarationMatch.position() + declarationMatch.length());
+            const std::string replacement = std::to_string(binding.slot);
+            size_t i = useStart;
+            enum class LexState { Code, LineComment, BlockComment, String, Character };
+            LexState state = LexState::Code;
+            while (i < sm5Source.size()) {
+                const char c = sm5Source[i];
+                const char next = i + 1 < sm5Source.size() ? sm5Source[i + 1] : '\\0';
+                if (state == LexState::Code) {
+                    if (c == '/' && next == '/') { state = LexState::LineComment; i += 2; continue; }
+                    if (c == '/' && next == '*') { state = LexState::BlockComment; i += 2; continue; }
+                    if (c == '"') { state = LexState::String; ++i; continue; }
+                    if (c == '\\'') { state = LexState::Character; ++i; continue; }
+                    const bool identifierStart = std::isalpha(static_cast<unsigned char>(c)) || c == '_';
+                    if (identifierStart) {
+                        size_t tokenEnd = i + 1;
+                        while (tokenEnd < sm5Source.size()) {
+                            const unsigned char tokenChar = static_cast<unsigned char>(sm5Source[tokenEnd]);
+                            if (!std::isalnum(tokenChar) && tokenChar != '_') break;
+                            ++tokenEnd;
+                        }
+                        if (sm5Source.compare(i, tokenEnd - i, binding.field) == 0) {
+                            sm5Source.replace(i, tokenEnd - i, replacement);
+                            i += replacement.size();
+                        } else {
+                            i = tokenEnd;
+                        }
+                        continue;
+                    }
+                } else if (state == LexState::LineComment) {
+                    if (c == '\\n') state = LexState::Code;
+                } else if (state == LexState::BlockComment) {
+                    if (c == '*' && next == '/') { state = LexState::Code; i += 2; continue; }
+                } else if (state == LexState::String || state == LexState::Character) {
+                    if (c == '\\\\') { i += (i + 1 < sm5Source.size() ? 2 : 1); continue; }
+                    if ((state == LexState::String && c == '"') ||
+                        (state == LexState::Character && c == '\\'')) state = LexState::Code;
+                }
+                ++i;
             }
+        } else {
+            const std::regex accessPattern(binding.heap +
+                R"(\\s*\\[\\s*)" + binding.field + R"(\\s*\\])");
+            sm5Source = std::regex_replace(sm5Source, accessPattern,
+                binding.heap + "[" + std::to_string(binding.slot) + "]");
         }
     }
     // The gamma shader has one texture index in a compact b2 cbuffer; Plume

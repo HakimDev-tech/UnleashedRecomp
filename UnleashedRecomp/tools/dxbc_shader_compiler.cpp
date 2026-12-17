@@ -2,6 +2,7 @@
 #include <windows.h>
 
 #include <cstdint>
+#include <cctype>
 #include <fstream>
 #include <cstdlib>
 #include <regex>
@@ -150,6 +151,27 @@ int main(int argc, char** argv)
     }
     replaceAll(sm5Source, "g_PushConstants . ResourceDescriptorIndex",
         "ResourceDescriptorIndex");
+    size_t pushConstantMember = sm5Source.find("g_PushConstants");
+    while (pushConstantMember != std::string::npos) {
+        size_t memberEnd = pushConstantMember + std::string("g_PushConstants").size();
+        while (memberEnd < sm5Source.size() &&
+               std::isspace(static_cast<unsigned char>(sm5Source[memberEnd]))) ++memberEnd;
+        if (memberEnd < sm5Source.size() && sm5Source[memberEnd] == '.') {
+            ++memberEnd;
+            while (memberEnd < sm5Source.size() &&
+                   std::isspace(static_cast<unsigned char>(sm5Source[memberEnd]))) ++memberEnd;
+            const std::string field = "ResourceDescriptorIndex";
+            if (sm5Source.compare(memberEnd, field.size(), field) == 0) {
+                sm5Source.replace(pushConstantMember,
+                    memberEnd + field.size() - pushConstantMember, field);
+                pushConstantMember = sm5Source.find("g_PushConstants",
+                    pushConstantMember + field.size());
+                continue;
+            }
+        }
+        pushConstantMember = sm5Source.find("g_PushConstants",
+            pushConstantMember + std::string("g_PushConstants").size());
+    }
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(g_PushConstants\s*\.\s*ResourceDescriptorIndex)"),
         "ResourceDescriptorIndex");

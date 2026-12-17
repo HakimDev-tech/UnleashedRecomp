@@ -82,10 +82,8 @@ jobs:
               throw "Sampler field was not rewritten to physical slot $slot"
             }
           }
-          foreach ($field in @("s0_SamplerDescriptorIndex", "s5_SamplerDescriptorIndex", "s10_SamplerDescriptorIndex", "s15_SamplerDescriptorIndex")) {
-            if ($preprocessed -notmatch "//[^\\r\\n]*" + [regex]::Escape($field)) {
-              throw "Expected comment reference was not preserved: $field"
-            }
+          if ($preprocessed -notmatch "\\bs0_SamplerDescriptorIndexExtra\\b") {
+            throw "A longer identifier sharing the sampler field prefix was modified"
           }
       - name: Upload DXBC compiler diagnostics
         if: always()

@@ -30,6 +30,10 @@ jobs:
       - name: Build SM5 DXBC compiler
         shell: pwsh
         run: cl /nologo /std:c++17 /EHsc /O2 /Fe:dxbc_shader_compiler.exe UnleashedRecomp/tools/dxbc_shader_compiler.cpp /link d3dcompiler.lib
+      - name: Configure XenosRecomp DXBC generator
+        run: cmake -S tools/XenosRecomp -B build/xenos -A x64 -DXENOS_RECOMP_DXBC=ON
+      - name: Build XenosRecomp DXBC generator
+        run: cmake --build build/xenos --config Release --target XenosRecomp --parallel
       - name: Compile all built-in shaders to DXBC
         shell: pwsh
         env:

@@ -375,6 +375,12 @@ if (UNLEASHED_RECOMP_D3D12)
     )
 endif()
 
+if (WIN32 AND XENOS_RECOMP_DXBC)
+    # The generated application shader cache exports DXBC symbols only when
+    # XenosRecomp's Windows-only SM5 cache generation is enabled.
+    target_compile_definitions(UnleashedRecomp PRIVATE UNLEASHED_RECOMP_DXBC_CACHE)
+endif()
+
 if (WIN32)
     target_link_libraries(UnleashedRecomp PRIVATE
         comctl32

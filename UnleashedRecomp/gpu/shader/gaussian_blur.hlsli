@@ -43,7 +43,7 @@ float ComputeWeight(float x)
 
 float4 main(in float4 iPosition : SV_Position, in float4 iTexCoord0 : TEXCOORD0) : SV_Target
 {
-    Texture2D<float4> texture = g_Texture2DDescriptorHeap[s0_Texture2DDescriptorIndex];
+    Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[s0_Texture2DDescriptorIndex];
     SamplerState samplerState = g_SamplerDescriptorHeap[s0_SamplerDescriptorIndex];
     
     float scale;
@@ -68,7 +68,7 @@ float4 main(in float4 iPosition : SV_Position, in float4 iTexCoord0 : TEXCOORD0)
         float2 offset = lerp(offsets[int(scaled)], offsets[min(int(scaled) + 1, 2)], frac(scaled));
         float offsetScale = 1.0 / 0.75;
         float weight = ComputeWeight(lerp(-offsetScale, offsetScale, step));
-        color += texture.SampleLevel(samplerState, iTexCoord0.xy + offset, 0) * weight;
+        color += sampledTexture.SampleLevel(samplerState, iTexCoord0.xy + offset, 0) * weight;
         weightSum += weight;
     }
     

@@ -32,6 +32,8 @@ jobs:
         run: cl /nologo /std:c++17 /EHsc /O2 /Fe:dxbc_shader_compiler.exe UnleashedRecomp/tools/dxbc_shader_compiler.cpp /link d3dcompiler.lib
       - name: Compile all built-in shaders to DXBC
         shell: pwsh
+        env:
+          UNLEASHED_DXBC_DUMP_PREPROCESSED: "1"
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path build/dxbc | Out-Null
@@ -60,3 +62,12 @@ jobs:
             $exitCode = $LASTEXITCODE
             if ($exitCode -ne 0) { throw "DXBC compilation failed for $shader (exit $exitCode)" }
           }
+      - name: Upload DXBC compiler diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dxbc-sm5-diagnostics
+          path: |
+            build/dxbc-validation.log
+            build/dxbc-preprocessed.hlsl
+          if-no-files-found: warn

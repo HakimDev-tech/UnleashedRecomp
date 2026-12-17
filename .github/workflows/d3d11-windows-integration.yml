@@ -9,6 +9,8 @@ on:
       - "CMakePresets.json"
       - "UnleashedRecomp/**"
       - "UnleashedRecompLib/**"
+      - "tools/XenosRecomp"
+      - "tests/dxbc_constant_array_accessor_smoke.hlsl"
       - "thirdparty/plume"
       - "thirdparty/CMakeLists.txt"
       - ".github/workflows/d3d11-windows-integration.yml"

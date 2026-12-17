@@ -67,8 +67,8 @@ jobs:
 
       - name: Build UnleashedRecomp
         env:
-          XENOS_RECOMP_DUMP_DXBC_HLSL: ${{ github.workspace }}\\failed-dxbc-shader
-          XENOS_RECOMP_DUMP_DXBC_PREPROCESSED_HLSL: ${{ github.workspace }}\\failed-dxbc-preprocessed
+          XENOS_RECOMP_DUMP_DXBC_HLSL: ${{ github.workspace }}/failed-dxbc-shader
+          XENOS_RECOMP_DUMP_DXBC_PREPROCESSED_HLSL: ${{ github.workspace }}/failed-dxbc-preprocessed
         run: cmake --build .\\out\\build\\${{ env.CMAKE_PRESET }} --target UnleashedRecomp --parallel
 
       - name: Upload failing DXBC shader source
@@ -79,7 +79,7 @@ jobs:
           path: |
             failed-dxbc-shader-*.hlsl
             failed-dxbc-preprocessed-*.hlsl
-          if-no-files-found: ignore
+          if-no-files-found: warn
           retention-days: 3
 
       - name: Package application

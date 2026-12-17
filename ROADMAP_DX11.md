@@ -127,7 +127,7 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - [x] D3D11 command lists now bind graphics pipelines, push-constant CBVs, CBV/SRV/sampler descriptor entries, root CBVs, vertex/index buffers, viewports/scissors and framebuffers; draw and color/depth-stencil clear calls are implemented with argument, range, ownership and state validation.
 - [x] D3D11 raw byte-address SRV descriptors are supported; unsupported structured/formatted buffers, UAV descriptor bindings, read-write descriptor ranges, compute/ray tracing, copies/resolves, pools, dynamic depth bias and capture remain explicitly unavailable. Timestamp query pools are now implemented with D3D11 timestamp/disjoint queries.
 - [x] Added `.github/workflows/d3d11-windows.yml` to configure and compile the Plume target with MSVC on Windows for D3D11 changes.
-- [ ] `D3D11CommandQueue::createSwapChain` still returns an explicit failure; the native swapchain helper is not yet a `RenderSwapChain`.
+- [x] `D3D11CommandQueue::createSwapChain` creates the `D3D11RenderSwapChain` RHI wrapper.
 - [ ] DXBC compilation from XenosRecomp is not implemented; Plume currently accepts and loads already-compiled DXBC only.
 - [x] Plume D3D11 implementation compiles successfully with MSVC on `windows-latest` (GitHub Actions run `50020559397`, commit `d198643e87edc87ea725e37d3fd248e848f8f65b`). This validates compilation only; no D3D11 runtime, WARP smoke test, real-GPU test, or debug-layer validation has been performed.
 
@@ -158,7 +158,7 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - [x] Added idempotent, one-time DXBC Zstandard decompression in `video.cpp`; the decompressed buffer remains resident for the device lifetime. CMake defines `UNLEASHED_RECOMP_DXBC_CACHE` only when the Windows XenosRecomp DXBC generator is enabled, preventing unresolved DXBC cache symbols on other configurations.
 - [x] Added hash-based lookup over the sorted DXBC table and bytecode extraction by offset/size. D3D11 shader creation now calls `RenderDevice::createShader(..., RenderShaderFormat::DXBC)`, which reaches Plume's `D3D11Shader` validation/storage path.
 - [x] `GetOrLinkShader` routes to DXBC only when `GraphicsBackend::D3D11` is active. Vulkan continues using SPIR-V decode; D3D12 continues using DXIL and its existing specialization-linking path.
-- NOT YET COMPLETE: D3D11 backend factory selection is not yet wired into `CreateHostDevice`; the local factory wrapper exists, and built-in DXBC variants are generated, but D3D11 is not selectable because the current RHI rejects operations required by video initialization (COPY queue, copies/resolves, query pools, and boundless descriptor sets).
+- NOT YET COMPLETE: D3D11 backend factory selection is not yet wired into `CreateHostDevice`; the local factory wrapper exists, and built-in DXBC variants are generated, but D3D11 is not selectable because the current RHI rejects operations required by video initialization (COPY queue, buffer/texture upload copies, resolves, and boundless descriptor sets). Timestamp query pools are implemented but not yet validated.
 - VALIDATION PENDING: DXBC generation and runtime decompression/lookup have not been built or executed with MSVC/WARP. The SM5 compatibility transform is a first pass and must be validated against the full game shader corpus; some shader constructs may still require translation.
 
 

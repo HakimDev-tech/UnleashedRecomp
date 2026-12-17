@@ -176,3 +176,5 @@ Les exécutions intermédiaires `d15c5486` et `5cc674c9` ont échoué pendant la
 ### Validation
 
 Le run `50060944425` sur `477fc9f4` a échoué pendant le smoke test : le layout ImGui exigeait un sampler initialisé à l'entrée zéro. Ce défaut a été corrigé dans les commits suivants. Le run `50061205971` sur `d503e393` était en cours lors de la mise à jour ; la validation WARP du nouveau test n'est pas encore confirmée.
+
+- **CI DXBC finale :** run [50060362309](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50060362309) sur `0e67df39` terminé avec succès. Les assertions du workflow vérifiant les arguments de sampling aux slots 0, 5, 10 et 15 ainsi que la préservation de l'identifiant suffixé sont validées.

@@ -106,5 +106,6 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 
 - [x] Forks of UnleashedRecomp and XenosRecomp are available under `HakimDev-tech`.
 - [ ] Plume writable fork / submodule strategy resolved.
-- [ ] Phase 0 interface and compatibility audit completed.
-- [ ] Phase 1 implementation started.
+- [ ] Phase 0 interface and compatibility audit completed (repository topology and renderer-selection audit started; Plume API audit remains).
+- [x] Phase 1 started: explicit `GraphicsBackend` enum added in `video.cpp`; existing Vulkan/D3D12 selection paths migrated from the `g_vulkan` boolean.
+- [ ] Phase 1 complete: Plume D3D11 integration boundary and build configuration remain blocked on a writable Plume submodule fork.

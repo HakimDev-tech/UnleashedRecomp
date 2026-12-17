@@ -22,13 +22,13 @@ cbuffer SharedConstants : register(b2, space4)
 
 float4 main(in float4 position : SV_Position) : SV_Target
 {
-    Texture2D<float4> texture = g_Texture2DDescriptorHeap[g_TextureDescriptorIndex];
+    Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[g_TextureDescriptorIndex];
     
     int2 movedPosition = int2(position.xy) - g_ViewportOffset;
     bool boxed = any(movedPosition < 0) || any(movedPosition >= g_ViewportSize);
     if (boxed) movedPosition = 0;
     
-    float4 color = boxed ? 0.0 : texture.Load(int3(movedPosition, 0));
+    float4 color = boxed ? 0.0 : sampledTexture.Load(int3(movedPosition, 0));
     color.rgb = pow(color.rgb, g_Gamma);
     return color;
 }

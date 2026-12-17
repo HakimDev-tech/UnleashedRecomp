@@ -317,9 +317,9 @@ int main(int argc, char** argv)
         if (binding.heap == "g_SamplerDescriptorHeap") {
             // Rewrite the declared identifier only in HLSL code, not in
             // comments or quoted literals. Token boundaries prevent edits to
-            // similarly named identifiers (for example s1_...Extra).
+            // similarly named identifiers.
             const std::regex fieldDeclaration(
-                "uint\\s+" + binding.field +
+                "uint\\\\s+" + binding.field +
                 R"(\\s*:\\s*packoffset\\s*\\(\\s*c[0-9]+\\s*\\.\\s*[xyzw]\\s*\\)\\s*;)");
             std::smatch declarationMatch;
             if (!std::regex_search(sm5Source, declarationMatch, fieldDeclaration))
@@ -329,7 +329,7 @@ int main(int argc, char** argv)
                 declarationMatch.position() + declarationMatch.length());
             const std::string replacement = std::to_string(binding.slot);
             size_t i = useStart;
-            enum class LexState { Code, LineComment, BlockComment, String, Character };
+            enum class LexState { Code, LineComment, BlockComment, String };
             LexState state = LexState::Code;
             while (i < sm5Source.size()) {
                 const char c = sm5Source[i];
@@ -338,7 +338,6 @@ int main(int argc, char** argv)
                     if (c == '/' && next == '/') { state = LexState::LineComment; i += 2; continue; }
                     if (c == '/' && next == '*') { state = LexState::BlockComment; i += 2; continue; }
                     if (c == '"') { state = LexState::String; ++i; continue; }
-                    if (c == '\\'') { state = LexState::Character; ++i; continue; }
                     const bool identifierStart = std::isalpha(static_cast<unsigned char>(c)) || c == '_';
                     if (identifierStart) {
                         size_t tokenEnd = i + 1;
@@ -359,10 +358,9 @@ int main(int argc, char** argv)
                     if (c == '\\n') state = LexState::Code;
                 } else if (state == LexState::BlockComment) {
                     if (c == '*' && next == '/') { state = LexState::Code; i += 2; continue; }
-                } else if (state == LexState::String || state == LexState::Character) {
+                } else if (state == LexState::String) {
                     if (c == '\\\\') { i += (i + 1 < sm5Source.size() ? 2 : 1); continue; }
-                    if ((state == LexState::String && c == '"') ||
-                        (state == LexState::Character && c == '\\'')) state = LexState::Code;
+                    if (c == '"') state = LexState::Code;
                 }
                 ++i;
             }

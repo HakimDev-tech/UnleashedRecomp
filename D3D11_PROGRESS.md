@@ -244,3 +244,14 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - XenosRecomp commit `2a64626` : émission conditionnelle de la matrice de projection ; SPIR-V conserve les accès via helper `g_MtxProjection(index)`, DXBC SM5 utilise les accès HLSL explicites `g_MtxProjection[index]`.
 - UnleashedRecomp commit `928b9ee` : gitlink `tools/XenosRecomp` mis à jour vers `2a64626`.
 - À valider par les workflows DXBC SM5 et build Windows x64 avant de considérer ce correctif comme acquis.
+
+
+### Correctif helpers de tableaux de constantes DXBC — 2026-12-17
+
+- Les trois builds Windows x64 des runs `50114918340`, `50114981016` et `50115014935` ont échoué pendant la compilation HLSL FXC dans `shader_cache.cpp`.
+- Erreurs observées : `g_aLightField` et `mrgTexcoordIndex` étaient appelés comme des fonctions alors que FXC les voit comme des tableaux cbuffer. La compilation dédiée DXBC SM5 avait réussi, mais ne couvrait pas ces accès de shaders générés en jeu.
+- Diagnostic : la branche du sous-module XenosRecomp référencée par le build contenait encore des macros function-like portant le même nom que les variables de tableau. Le correctif antérieur de noms uniques n'était pas présent dans la lignée du commit du sous-module effectivement utilisé.
+- XenosRecomp commit `ec969196ea08254023f116fdcc15cff93bf05536` : accès par helpers uniques `XenosRecomp_ConstantAt_<nom>` pour les tableaux de constantes, avec fonctions HLSL au lieu de macros portant le nom des variables, pour les chemins SPIR-V et DXBC.
+- UnleashedRecomp commit `01d8c72761516997a2592d7ad4b8f2a8075fe0c4` : gitlink `tools/XenosRecomp` mis à jour vers ce correctif sur la branche de travail.
+- Nouveaux runs déclenchés : DXBC SM5 `50125248304` et build Windows x64 `50125248301`. Statut initial : queued ; résultat non encore validé.
+- Le build complet ne doit pas être déclaré réussi avant compilation C++ complète, packaging ZIP et inspection de l'absence des assets privés dans l'archive.

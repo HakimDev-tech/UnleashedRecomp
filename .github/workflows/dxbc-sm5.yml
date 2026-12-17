@@ -22,8 +22,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+      - name: Checkout XenosRecomp shader helpers
+        run: git submodule update --init tools/XenosRecomp
       - uses: TheMrMilchmann/setup-msvc-dev@v4
         with:
           arch: x64

@@ -178,3 +178,26 @@ Les exécutions intermédiaires `d15c5486` et `5cc674c9` ont échoué pendant la
 Le run `50060944425` sur `477fc9f4` a échoué pendant le smoke test : le layout ImGui exigeait un sampler initialisé à l'entrée zéro. Ce défaut a été corrigé dans les commits suivants. Le run `50061205971` sur `d503e393` était en cours lors de la mise à jour ; la validation WARP du nouveau test n'est pas encore confirmée.
 
 - **CI DXBC finale :** run [50060362309](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50060362309) sur `0e67df39` terminé avec succès. Les assertions du workflow vérifiant les arguments de sampling aux slots 0, 5, 10 et 15 ainsi que la préservation de l'identifiant suffixé sont validées.
+
+
+## Mise à jour Plume — 2026-12-17
+
+### Synchronisation du backend D3D11
+
+Le sous-module `thirdparty/plume` est mis à jour de `c91051ca1d65d845e40fdd649b4186e89295d010` vers `53b18591ba3501ef08665329b760f6409a3fe965`.
+
+Ce commit contient la sérialisation du couple wait/signal de `acquireTexture()` sur le contexte immédiat D3D11 ainsi que le correctif du test sampler qui ne doit pas inspecter l'état résiduel du contexte immédiat après `ExecuteCommandList(..., FALSE)`.
+
+Le workflow Plume [50064532158](https://github.com/HakimDev-tech/plume/actions/runs/50064532158) a réussi : configuration, compilation MSVC et smoke test WARP hors écran.
+
+### Limite DXGI confirmée
+
+Les logs du workflow indiquent explicitement : `DXGI swapchain smoke skipped: this Windows runner has no usable HWND swapchain session.`
+
+La création HWND, `Present()` et `ResizeBuffers()` ne sont donc pas considérés comme validés. Le code compile, mais une validation dans un environnement Windows doté d'une session de fenêtre utilisable reste nécessaire.
+
+### Réserve sur les 16 samplers
+
+Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregistrement du command list. Le test WARP valide le chemin de remapping et le rendu MSAA, mais le shader de rendu utilisé ne consomme pas individuellement les 16 samplers. La preuve fonctionnelle de chaque slot physique reste ouverte ; aucune inspection du contexte immédiat après exécution différée ne doit être réintroduite.
+
+- **2026-12-17 — Plume synchronisé :** sous-module déplacé vers `53b18591`, CI Plume verte. Swapchain HWND non exécutée sur le runner ; validation de consommation shader des 16 slots encore à renforcer.

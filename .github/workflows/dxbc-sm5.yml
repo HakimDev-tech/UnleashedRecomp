@@ -6,6 +6,7 @@ on:
       - "UnleashedRecomp/tools/dxbc_shader_compiler.cpp"
       - "UnleashedRecomp/gpu/shader/**"
       - "UnleashedRecomp/gpu/imgui/**"
+      - "tests/dxbc_sampler_index_smoke.hlsl"
       - "tools/XenosRecomp"
       - ".github/workflows/dxbc-sm5.yml"
   pull_request:
@@ -66,6 +67,10 @@ jobs:
             $exitCode = $LASTEXITCODE
             if ($exitCode -ne 0) { throw "DXBC compilation failed for $shader (exit $exitCode)" }
           }
+          Write-Host "Compiling dynamic sampler-index helper fixture (ps_5_0)"
+          & .\dxbc_shader_compiler.exe tests/dxbc_sampler_index_smoke.hlsl ps_5_0 build/dxbc/sampler_index_smoke.h g_sampler_index_smoke_dxbc 2>&1 | Tee-Object -FilePath $log -Append
+          $exitCode = $LASTEXITCODE
+          if ($exitCode -ne 0) { throw "DXBC sampler-index fixture compilation failed (exit $exitCode)" }
       - name: Upload DXBC compiler diagnostics
         if: always()
         uses: actions/upload-artifact@v4

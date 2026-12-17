@@ -190,3 +190,40 @@ The source-level trace resolves the one graphics root-descriptor call site more 
 This is not a general arbitrary GPU-address feature in the current renderer path: it is a dynamic constant-buffer binding contract. A D3D11 implementation can represent it using dynamic constant buffers and `VSSetConstantBuffers` / `PSSetConstantBuffers` (plus other stage bindings only if shader reflection proves they are needed), provided it correctly handles allocation offsets and D3D11 constant-buffer offset alignment/range limits. D3D11.1 constant-buffer range binding may be used when available; the baseline path must otherwise use per-allocation buffer objects or a safe update strategy. The implementation must not pass a raw fake device address to HLSL.
 
 The upload allocator currently creates a large mapped upload buffer and suballocates aligned ranges. Its current `0x100` alignment is stricter than the classic D3D11 constant-buffer 16-byte requirement, but D3D11.0 cannot bind an arbitrary subrange of a constant buffer. The backend therefore needs an explicit strategy for suballocated CBVs (D3D11.1 range binding with capability checks, or dedicated/rotated constant-buffer objects) and must preserve in-flight data until the GPU has consumed it.
+
+## Descriptor and pipeline-layout contract
+
+Inspection of `plume_render_interface_builders.h` confirms that descriptor sets are built from typed, potentially sparse register ranges. The set's public descriptor indices are contiguous logical indices in insertion order, while each range also carries a shader register and descriptor type. A D3D11 backend must preserve this distinction:
+
+- Keep a CPU-side descriptor array indexed by the Plume logical descriptor index.
+- Keep the shader register, range count and descriptor type from each layout range.
+- Apply resources to the correct D3D11 stage and register slots when the set is bound.
+- Validate collisions and register limits at pipeline-layout creation time.
+- Reject acceleration-structure descriptors and unsupported unbounded/bindless ranges.
+- Track resource aliasing so a resource is not simultaneously left bound for conflicting input/output roles.
+
+The pipeline-layout builder labels root descriptors as D3D12-only. D3D11 should not reinterpret all root descriptors generically; for the currently traced three constant-buffer roots, it may map the known constant-buffer contract to D3D11 CBV slots. Any other root descriptor type or layout must fail validation unless a separate, explicitly designed mapping is implemented.
+
+## Initial D3D11 capability policy
+
+The capability structure must describe actual D3D11 behavior, not the feature set of the GPU in isolation. Initial conservative values for a baseline D3D11 implementation:
+
+| Capability | Initial policy | Reason |
+|---|---|---|
+| `raytracing`, `raytracingStateUpdate` | false | No D3D11 raytracing API. |
+| `descriptorIndexing` | false | No D3D12/Vulkan-style descriptor indexing contract. |
+| `bufferDeviceAddress` | false | No general GPU virtual address exposure. |
+| `sampleLocations` | false | No portable D3D11 equivalent to programmable sample positions. |
+| `resolveRegion`, `resolveModes` | false initially | D3D11 resolve semantics are more limited; enable only after a precise implementation and tests. |
+| `dynamicDepthBias` | false initially | D3D11 rasterizer depth-bias values are immutable state; changing them requires state recreation/cache lookup. |
+| `triangleFan` | false | D3D11 primitive topology does not provide native triangle-fan topology. |
+| `gpuUploadHeap` | false | No direct equivalent to D3D12 GPU upload heaps. |
+| `queryPools` | true only after implementation | Timestamp/occlusion query support must be validated and asynchronously collected. |
+| `geometryShader` | feature-level dependent | Set from the negotiated feature level, not assumed. |
+| `packed16BitFormats` | per-format support query | Validate required DXGI formats and bind usages. |
+
+This table is an implementation policy, not a claim that these capability values have already been wired into code. The renderer's configuration and pipeline creation paths must be checked against every disabled capability before D3D11 can be selected.
+
+## Next implementation gate
+
+Before writing the first backend class, the remaining design blocker is the complete descriptor-layout and pipeline-state usage inventory, including the exact register ranges and shader stage visibility generated for the game shader corpus. This is necessary to avoid choosing a D3D11 register allocation that later conflicts with generated HLSL/DXBC.

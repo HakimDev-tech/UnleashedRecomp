@@ -268,6 +268,16 @@ int main(int argc, char** argv)
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(g_Texture2DDescriptorHeap\s*\[\s*ResourceDescriptorIndex\s*\])"),
         "g_Texture2DDescriptorHeap[0]");
+
+    // The MSAA resolve path also remaps its single logical texture descriptor
+    // to t0 before drawing. FXC SM5 rejects an unbounded Texture2DMS array,
+    // so materialize a one-entry array and make the remapped index static.
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_Texture2DMSDescriptorHeap\s*\[\s*\])"),
+        "g_Texture2DMSDescriptorHeap[1]");
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_Texture2DMSDescriptorHeap\s*\[\s*ResourceDescriptorIndex\s*\])"),
+        "g_Texture2DMSDescriptorHeap[0]");
     // Resolve every SharedConstants descriptor field to its physical
     // D3D11 slot. The fields are laid out as four 16-entry arrays:
     // Texture2D c0-c3, Texture3D c4-c7, cube c8-c11, samplers c12-c15.

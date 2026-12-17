@@ -231,3 +231,11 @@ Before writing the first backend class, the remaining design blocker is the comp
 ## Shader format contract update
 
 Plume's shared `RenderShaderFormat` enum now includes `DXBC` as a distinct format (commit `aec1ef70eb8539553c226bdf6814190949c5f321` in `HakimDev-tech/plume`). The D3D11 path must advertise `DXBC` and reject DXIL/SPIR-V blobs; the D3D12 path continues to advertise and accept only `DXIL`. This enum addition does not itself implement DXBC compilation, shader cache storage, or shader creation.
+
+## D3D11 event-query synchronization primitive
+
+Plume now contains `D3D11EventSync` (`plume_d3d11_sync.h/.cpp`, commits `906a89b` and `ce5303b` in `HakimDev-tech/plume`). It wraps a `D3D11_QUERY_EVENT` and exposes signal, non-blocking poll, and CPU wait operations. A query cannot be re-signaled until the previous signal has completed. The wait path flushes the immediate context, polls with `D3D11_ASYNC_GETDATA_DONOTFLUSH`, and yields/sleeps while pending.
+
+This is deliberately a CPU synchronization primitive over one immediate context. It is not a native GPU semaphore, does not create asynchronous copy/compute queues, and must not be used concurrently against the same immediate context from multiple threads without external serialization. The class implements the Plume fence/semaphore marker interfaces, but queue submission and ownership integration remain unimplemented.
+
+The native swapchain cleanup now also resets its cached back-buffer index when releasing buffers (commit `be0039c` in `HakimDev-tech/plume`). This is a lifecycle correction, not a complete resize/present validation.

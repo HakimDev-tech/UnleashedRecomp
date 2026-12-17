@@ -134,6 +134,9 @@ int main(int argc, char** argv)
         std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*\])"), "g_SamplerDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
+    // D3DPreprocess tokenizes the HLSL 64-bit suffix as "1ul l".
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(1ul\s*l\s*<<\s*semanticIndex)"), "1u << semanticIndex");
     if (std::getenv("UNLEASHED_DXBC_DUMP_PREPROCESSED")) {
         std::ofstream dump("build/dxbc-preprocessed.hlsl", std::ios::binary);
         if (dump) dump << sm5Source;

@@ -160,3 +160,14 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - [x] `GetOrLinkShader` routes to DXBC only when `GraphicsBackend::D3D11` is active. Vulkan continues using SPIR-V decode; D3D12 continues using DXIL and its existing specialization-linking path.
 - NOT YET COMPLETE: D3D11 backend factory selection is not yet wired into `CreateHostDevice`; the D3D11 routing branch is ready for that backend state but is not currently reachable through normal startup. Built-in utility/UI shaders also still need dedicated DXBC variants before D3D11 can render the full application.
 - VALIDATION PENDING: DXBC generation and runtime decompression/lookup have not been built or executed with MSVC/WARP. The SM5 compatibility transform is a first pass and must be validated against the full game shader corpus; some shader constructs may still require translation.
+
+
+## Built-in DXBC shader variants (2026-12-17)
+
+- [x] Added `tools/dxbc_shader_compiler.cpp`, a Windows-only SM5 compiler for built-in HLSL. It preprocesses local includes, applies the current register-space/descriptor-array compatibility rewrites, invokes `D3DCompile`, and emits a C++ bytecode header.
+- [x] Added CMake generation rules for a DXBC header alongside every built-in SPIR-V shader on Windows. Existing SPIR-V and DXIL generation commands remain unchanged.
+- [x] Updated `CREATE_SHADER` so built-in shaders select DXBC only when the active backend is D3D11; Vulkan remains SPIR-V and D3D12 remains DXIL.
+- [x] Added a local `D3D11RenderInterface` construction wrapper in `video.cpp`.
+- NOT YET COMPLETE: the wrapper is deliberately not added to the backend candidate list. D3D11 cannot initialize the current video path yet: it rejects COPY queues, copy/resolve commands, and bindless descriptor sets; the current video initialization creates a COPY queue and requests boundless descriptor ranges. These are hard incompatibilities, not optional features.
+- NOT YET COMPLETE: the SM5 built-in shader compilation path has not yet been run with MSVC/FXC. The HLSL compatibility transforms and resource-register mapping require compile-time and runtime validation before use.
+- VALIDATION PENDING: no Windows build, shader corpus compile, WARP execution, or game startup has been performed for this change. D3D11 remains unavailable as a selectable game backend; Vulkan/D3D12 startup selection is unchanged.

@@ -108,6 +108,7 @@ int main(int argc, char** argv)
     replaceAll(sm5Source, "register(t0, space2)", "register(t32)");
     replaceAll(sm5Source, "register(s0, space3)", "register(s0)");
     replaceAll(sm5Source, "register(s0, space1)", "register(s0)");
+    replaceAll(sm5Source, "register(b0, space2)", "register(b0)");
     replaceAll(sm5Source, ", space4", "");
     replaceAll(sm5Source, "g_Texture2DDescriptorHeap[]", "g_Texture2DDescriptorHeap[16]");
     replaceAll(sm5Source, "g_Texture3DDescriptorHeap[]", "g_Texture3DDescriptorHeap[16]");

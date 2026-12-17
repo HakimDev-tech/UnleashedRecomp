@@ -78,11 +78,11 @@ jobs:
           if ($exitCode -ne 0) { throw "DXBC sampler-index fixture compilation failed (exit $exitCode)" }
           $preprocessed = Get-Content "build/dxbc-preprocessed.hlsl" -Raw
           foreach ($slot in @(0, 5, 10, 15)) {
-            if ($preprocessed -notmatch "sample2DWithSampler\\s*\\(\\s*sampledTexture\\s*,\\s*$slot\\s*,") {
+            if ($preprocessed -notmatch "sample2DWithSampler\s*\(\s*sampledTexture\s*,\s*$slot\s*,") {
               throw "Sampler field was not rewritten to physical slot $slot"
             }
           }
-          if ($preprocessed -notmatch "\\bs0_SamplerDescriptorIndexExtra\\b") {
+          if ($preprocessed -notmatch "\bs0_SamplerDescriptorIndexExtra\b") {
             throw "A longer identifier sharing the sampler field prefix was modified"
           }
       - name: Upload DXBC compiler diagnostics

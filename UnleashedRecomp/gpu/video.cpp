@@ -301,6 +301,11 @@ static constexpr bool IsVulkanBackend()
     return g_graphicsBackend == GraphicsBackend::Vulkan;
 }
 
+static constexpr bool IsD3D11Backend()
+{
+    return g_graphicsBackend == GraphicsBackend::D3D11;
+}
+
 static bool g_triangleStripWorkaround = false;
 
 static bool g_hardwareResolve = true;
@@ -788,6 +793,7 @@ static void FlushBarriers()
 }
 
 static std::unique_ptr<uint8_t[]> g_shaderCache;
+static std::unique_ptr<uint8_t[]> g_dxbcShaderCache;
 static std::unique_ptr<uint8_t[]> g_buttonBcDiff;
 
 static void LoadEmbeddedResources()
@@ -796,6 +802,20 @@ static void LoadEmbeddedResources()
     {
         g_shaderCache = std::make_unique<uint8_t[]>(g_spirvCacheDecompressedSize);
         ZSTD_decompress(g_shaderCache.get(), g_spirvCacheDecompressedSize, g_compressedSpirvCache, g_spirvCacheCompressedSize);
+    }
+    else if (IsD3D11Backend())
+    {
+        // The DXBC payload is independent from the DXIL/SPIR-V caches and is
+        // decompressed once here, then retained for the lifetime of the device.
+        g_dxbcShaderCache = std::make_unique<uint8_t[]>(g_dxbcCacheDecompressedSize);
+        const size_t decompressedSize = ZSTD_decompress(
+            g_dxbcShaderCache.get(), g_dxbcCacheDecompressedSize,
+            g_compressedDxbcCache, g_dxbcCacheCompressedSize);
+        if (ZSTD_isError(decompressedSize) || decompressedSize != g_dxbcCacheDecompressedSize)
+        {
+            g_dxbcShaderCache.reset();
+            assert(false && "Failed to decompress the embedded DXBC shader cache.");
+        }
     }
 #ifdef UNLEASHED_RECOMP_D3D12
     else
@@ -3863,10 +3883,22 @@ static void ProcSetScissorRect(const RenderCommand& cmd)
     SetDirtyValue<int32_t>(g_dirtyStates.scissorRect, g_scissorRect.right, args.right);
 }
 
+static DxbcShaderCacheEntry* FindDxbcShaderCacheEntry(XXH64_hash_t hash)
+{
+    auto end = g_dxbcShaderCacheEntries + g_shaderCacheEntryCount;
+    auto findResult = std::lower_bound(g_dxbcShaderCacheEntries, end, hash,
+        [](const DxbcShaderCacheEntry& lhs, XXH64_hash_t rhs)
+        {
+            return lhs.hash < rhs;
+        });
+
+    return findResult != end && findResult->hash == hash ? const_cast<DxbcShaderCacheEntry*>(findResult) : nullptr;
+}
+
 static RenderShader* GetOrLinkShader(GuestShader* guestShader, uint32_t specConstants)
 {
-    if (IsVulkanBackend() ||
-        guestShader->shaderCacheEntry == nullptr || 
+    if (IsVulkanBackend() || IsD3D11Backend() ||
+        guestShader->shaderCacheEntry == nullptr ||
         guestShader->shaderCacheEntry->specConstantsMask == 0)
     {
         std::lock_guard lock(guestShader->mutex);
@@ -3885,9 +3917,22 @@ static RenderShader* GetOrLinkShader(GuestShader* guestShader, uint32_t specCons
 
                 guestShader->shader = g_device->createShader(decoded.data(), decoded.size(), "main", RenderShaderFormat::SPIRV);
             }
+            else if (IsD3D11Backend())
+            {
+                const auto* dxbcEntry = FindDxbcShaderCacheEntry(guestShader->shaderCacheEntry->hash);
+                if (dxbcEntry == nullptr || dxbcEntry->size == 0 || g_dxbcShaderCache == nullptr)
+                {
+                    assert(false && "DXBC shader cache entry is missing or invalid.");
+                    return nullptr;
+                }
+
+                guestShader->shader = g_device->createShader(
+                    g_dxbcShaderCache.get() + dxbcEntry->offset,
+                    dxbcEntry->size, "main", RenderShaderFormat::DXBC);
+            }
             else
             {
-                guestShader->shader = g_device->createShader(g_shaderCache.get() + guestShader->shaderCacheEntry->dxilOffset, 
+                guestShader->shader = g_device->createShader(g_shaderCache.get() + guestShader->shaderCacheEntry->dxilOffset,
                     guestShader->shaderCacheEntry->dxilSize, "main", RenderShaderFormat::DXIL);
             }
         }

@@ -113,9 +113,12 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - [ ] No D3D11 runtime implementation or Windows build has been validated yet.
 - [x] Plume D3D11 native bootstrap primitives are present in the fork: hardware-adapter/device creation, native DXGI swapchain, and D3D11 event-query synchronization (`D3D11EventSync`).
 - [x] Shared Plume shader-format enum now distinguishes `DXBC` from `DXIL`; this is an API contract change only, not a DXBC compiler or cache implementation.
-- [ ] `D3D11EventSync` is not yet wired into a `RenderCommandQueue`; queue submission, semaphore ownership and command-list execution are still pending.
+- [x] `D3D11EventSync` is now wired into the initial Plume `D3D11CommandQueue` implementation for event-query waits/signals and fence completion; waits are CPU-side, not GPU queue-side.
 - [ ] `D3D11NativeSwapChain` remains a native helper and does not yet implement `RenderSwapChain`.
 - [x] Re-inspected the live Plume RHI contract and D3D12 reference declarations: the D3D12 implementation is centralized in `plume_d3d12.h/.cpp` (not separate command-list/queue source files); `RenderCommandList` has a broad pure-virtual surface covering graphics, compute, ray tracing, copies/resolves, AS builds, barriers and queries.
 - [x] Confirmed the D3D11 event-query helper is only a synchronization primitive: it does not provide command recording, queue submission, cross-queue GPU waits, or `RenderCommandQueue` integration.
-- [ ] D3D11 command execution design must account for deferred-context command lists and `ExecuteCommandList` state restoration, or deliberately serialize a CPU-recorded command stream. Do not mark unsupported pure-virtual operations as successful no-ops; the queue must reject invalid/unsupported command lists explicitly.
-- [ ] The D3D11 queue/list implementation has not started; the next implementation unit is a real `RenderCommandQueue` + `RenderCommandList` pair with explicit command-list lifecycle, deferred-context ownership, submission validation and event-query completion semantics.
+- [x] Initial command execution uses one D3D11 deferred context per command list, `FinishCommandList(FALSE)`, and serialized `ExecuteCommandList` submission. Unsupported pure-virtual operations invalidate the list and are rejected by the queue.
+- [x] Initial `D3D11CommandQueue` / `D3D11CommandList` pair added to Plume with explicit lifecycle, deferred-context ownership, list validation, and event-query completion semantics.
+- [x] D3D11 queue supports only `DIRECT`; `COMPUTE` and `COPY` queue creation is rejected. Draws are also rejected until graphics pipeline/resource binding exists.
+- [ ] `D3D11CommandQueue::createSwapChain` still returns an explicit failure; the native swapchain helper is not yet a `RenderSwapChain`.
+- [ ] The new D3D11 command queue/list code has not been compiled or run on Windows. Lifecycle, synchronization, device-removal, and debug-layer smoke tests remain mandatory.

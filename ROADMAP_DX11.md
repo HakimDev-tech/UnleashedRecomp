@@ -129,4 +129,4 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - [x] Added `.github/workflows/d3d11-windows.yml` to configure and compile the Plume target with MSVC on Windows for D3D11 changes.
 - [ ] `D3D11CommandQueue::createSwapChain` still returns an explicit failure; the native swapchain helper is not yet a `RenderSwapChain`.
 - [ ] DXBC compilation from XenosRecomp is not implemented; Plume currently accepts and loads already-compiled DXBC only.
-- [ ] The new D3D11 code has not yet passed a Windows build or runtime test. CI is running; device/resource/command-list smoke tests and debug-layer validation remain mandatory.
+- [x] Plume D3D11 implementation compiles successfully with MSVC on `windows-latest` (GitHub Actions run `50020559397`, commit `d198643e87edc87ea725e37d3fd248e848f8f65b`). This validates compilation only; no D3D11 runtime, WARP smoke test, real-GPU test, or debug-layer validation has been performed.

@@ -228,3 +228,12 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - Nouveau run DXBC `50090128290` : checkout et configuration du générateur terminés ; compilation de XenosRecomp en cours au dernier contrôle.
 - Run d'intégration complet `50089145327` : accès aux ressources privées et préparation de l'environnement réussis ; étape Configure Release encore en cours. Aucun build final ni ZIP validé.
 - **Prochaine validation :** obtenir le succès du run DXBC `50090128290`, puis relancer/valider l'intégration complète sur le dernier commit. Le run complet précédent ne contient pas le correctif du workflow DXBC.
+
+### Validation DXBC SM5 — correctif des heaps de textures — 2026-12-17
+
+- Commit XenosRecomp `2896067` : dispatch explicite sur indices littéraux pour les heaps texture 2D/3D/Cube, et helpers de fetch/dimensions.
+- Commit UnleashedRecomp `5990b37` : mise à jour du sous-module.
+- Commit XenosRecomp `d7ad1da` puis UnleashedRecomp `78a8588` : restriction du dispatch littéral au chemin `XENOS_RECOMP_DXBC`; les chemins DXIL/SPIR-V conservent l'indexation dynamique.
+- Workflow DXBC run `50091238208` terminé avec succès : compilateur SM5, générateur XenosRecomp, compilation de tous les shaders intégrés, assertions et fixtures.
+- Artifact `dxbc-sm5-diagnostics` téléchargé et inspecté : aucune erreur FXC dans le journal. Avertissements connus (pragma once, pow sur valeurs négatives, modulus entier, analyse d'initialisation) restent à évaluer séparément.
+- Build Windows x64 complet run `50091238323` : checkout des sous-modules, accès aux assets privés, configuration MSVC/LLVM et préparation des ressources réussis ; étape Configure Release encore en cours au dernier contrôle. Aucun exécutable/ZIP validé à ce stade.

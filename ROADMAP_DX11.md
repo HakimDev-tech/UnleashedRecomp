@@ -130,3 +130,16 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - [ ] `D3D11CommandQueue::createSwapChain` still returns an explicit failure; the native swapchain helper is not yet a `RenderSwapChain`.
 - [ ] DXBC compilation from XenosRecomp is not implemented; Plume currently accepts and loads already-compiled DXBC only.
 - [x] Plume D3D11 implementation compiles successfully with MSVC on `windows-latest` (GitHub Actions run `50020559397`, commit `d198643e87edc87ea725e37d3fd248e848f8f65b`). This validates compilation only; no D3D11 runtime, WARP smoke test, real-GPU test, or debug-layer validation has been performed.
+
+
+## D3D11 swapchain and DXBC work (2026-12-17)
+
+- Added a D3D11RenderSwapChain RHI wrapper over D3D11NativeSwapChain.
+- DXGI backbuffers are exposed as D3D11Texture resources, with a dedicated external-texture wrapping constructor.
+- Implemented acquireTexture, present with CPU-side event-query waits, wait, resize detection/recreation, VSync control, dimensions, and texture access.
+- Connected D3D11CommandQueue::createSwapChain to the RHI wrapper.
+- Resize now clears immediate-context bindings before ResizeBuffers, avoiding references held by bound pipeline state.
+- Added opt-in Plume target PLUME_BUILD_D3D11_SMOKE_TEST and tests/d3d11_swapchain_smoke.cpp for clear -> present -> resize -> clear -> present.
+- Added a Windows-only DxcCompiler::compileDxbc entry point using D3DCompile with vs_5_0 / ps_5_0; enabled the d3dcompiler link and XENOS_RECOMP_DXBC option in XenosRecomp.
+- NOT YET COMPLETE: DXBC is not yet emitted into the generated shader cache, cache metadata has not been extended, SM6/Vulkan-specific HLSL constructs and specialization constants still require an SM5 compatibility strategy, built-in shaders do not yet have DXBC variants, and gpu/video.cpp does not select D3D11.
+- VALIDATION PENDING: no Windows/MSVC build or WARP/hardware execution has been run. The smoke test is added but not yet executed. Do not select D3D11 as a game backend yet.

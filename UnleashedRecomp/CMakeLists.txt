@@ -423,6 +423,18 @@ endif()
 
 target_precompile_headers(UnleashedRecomp PUBLIC ${UNLEASHED_RECOMP_PRECOMPILED_HEADERS})
 
+if (WIN32)
+    add_executable(unleashed_dxbc_shader_compiler tools/dxbc_shader_compiler.cpp)
+    target_link_libraries(unleashed_dxbc_shader_compiler PRIVATE d3dcompiler)
+    target_compile_features(unleashed_dxbc_shader_compiler PRIVATE cxx_std_17)
+    target_compile_definitions(UnleashedRecomp PRIVATE UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+
+    file(GLOB_RECURSE UNLEASHED_SHADER_INCLUDE_FILES CONFIGURE_DEPENDS
+        ${CMAKE_CURRENT_SOURCE_DIR}/gpu/shader/*.hlsli
+        ${CMAKE_CURRENT_SOURCE_DIR}/gpu/imgui/*.h
+    )
+endif()
+
 function(compile_shader FILE_PATH TARGET_NAME)
     set(FILE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/gpu/shader/${FILE_PATH}.hlsl)
     cmake_path(GET FILE_PATH STEM VARIABLE_NAME)
@@ -433,6 +445,22 @@ function(compile_shader FILE_PATH TARGET_NAME)
             DEPENDS ${FILE_PATH}
         )
         target_sources(UnleashedRecomp PRIVATE ${FILE_PATH}.dxil.h)
+    endif()
+
+    if (WIN32)
+        if (TARGET_NAME STREQUAL "vs_6_0")
+            set(DXBC_TARGET "vs_5_0")
+        else()
+            set(DXBC_TARGET "ps_5_0")
+        endif()
+        add_custom_command(
+            OUTPUT ${FILE_PATH}.dxbc.h
+            COMMAND $<TARGET_FILE:unleashed_dxbc_shader_compiler>
+                ${FILE_PATH} ${DXBC_TARGET} ${FILE_PATH}.dxbc.h g_${VARIABLE_NAME}_dxbc
+            DEPENDS ${FILE_PATH} unleashed_dxbc_shader_compiler ${UNLEASHED_SHADER_INCLUDE_FILES}
+            VERBATIM
+        )
+        target_sources(UnleashedRecomp PRIVATE ${FILE_PATH}.dxbc.h)
     endif()
     add_custom_command(
         OUTPUT ${FILE_PATH}.spirv.h

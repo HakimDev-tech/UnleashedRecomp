@@ -107,13 +107,19 @@ int main(int argc, char** argv)
     replaceAll(sm5Source, "register(t0, space1)", "register(t16)");
     replaceAll(sm5Source, "register(t0, space2)", "register(t32)");
     replaceAll(sm5Source, "register(s0, space3)", "register(s0)");
-    replaceAll(sm5Source, "register(s0, space1)", "register(s16)");
+    replaceAll(sm5Source, "register(s0, space1)", "register(s0)");
     replaceAll(sm5Source, ", space4", "");
     replaceAll(sm5Source, "g_Texture2DDescriptorHeap[]", "g_Texture2DDescriptorHeap[16]");
     replaceAll(sm5Source, "g_Texture3DDescriptorHeap[]", "g_Texture3DDescriptorHeap[16]");
     replaceAll(sm5Source, "g_TextureCubeDescriptorHeap[]", "g_TextureCubeDescriptorHeap[16]");
     replaceAll(sm5Source, "g_SamplerDescriptorHeap[]", "g_SamplerDescriptorHeap[16]");
     replaceAll(sm5Source, "1ull << semanticIndex", "1u << semanticIndex");
+
+    const char* selectHelpers =
+        "float select(bool c, float a, float b) { return c ? a : b; }\\n"
+        "float4 select(bool c, float4 a, float4 b) { return c ? a : b; }\\n"
+        "float2 select(bool2 c, float2 a, float2 b) { return float2(c.x ? a.x : b.x, c.y ? a.y : b.y); }\\n";
+    sm5Source.insert(0, selectHelpers);
 
     ID3DBlob* bytecode = nullptr;
     diagnostics = nullptr;

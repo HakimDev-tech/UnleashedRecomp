@@ -803,7 +803,7 @@ static void LoadEmbeddedResources()
         g_shaderCache = std::make_unique<uint8_t[]>(g_spirvCacheDecompressedSize);
         ZSTD_decompress(g_shaderCache.get(), g_spirvCacheDecompressedSize, g_compressedSpirvCache, g_spirvCacheCompressedSize);
     }
-#ifdef _WIN32
+#ifdef UNLEASHED_RECOMP_DXBC_CACHE
     else if (IsD3D11Backend())
     {
         // The DXBC payload is independent from the DXIL/SPIR-V caches and is
@@ -3885,7 +3885,7 @@ static void ProcSetScissorRect(const RenderCommand& cmd)
     SetDirtyValue<int32_t>(g_dirtyStates.scissorRect, g_scissorRect.right, args.right);
 }
 
-#ifdef _WIN32
+#ifdef UNLEASHED_RECOMP_DXBC_CACHE
 static const DxbcShaderCacheEntry* FindDxbcShaderCacheEntry(XXH64_hash_t hash)
 {
     auto end = g_dxbcShaderCacheEntries + g_shaderCacheEntryCount;
@@ -3902,7 +3902,7 @@ static const DxbcShaderCacheEntry* FindDxbcShaderCacheEntry(XXH64_hash_t hash)
 static RenderShader* GetOrLinkShader(GuestShader* guestShader, uint32_t specConstants)
 {
     if (IsVulkanBackend()
-#ifdef _WIN32
+#ifdef UNLEASHED_RECOMP_DXBC_CACHE
         || IsD3D11Backend()
 #endif
         || guestShader->shaderCacheEntry == nullptr ||
@@ -3924,7 +3924,7 @@ static RenderShader* GetOrLinkShader(GuestShader* guestShader, uint32_t specCons
 
                 guestShader->shader = g_device->createShader(decoded.data(), decoded.size(), "main", RenderShaderFormat::SPIRV);
             }
-#ifdef _WIN32
+#ifdef UNLEASHED_RECOMP_DXBC_CACHE
             else if (IsD3D11Backend())
             {
                 const auto* dxbcEntry = FindDxbcShaderCacheEntry(guestShader->shaderCacheEntry->hash);

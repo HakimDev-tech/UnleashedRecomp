@@ -140,6 +140,8 @@ Sources auditées :
 
 ### Validation
 
-Les exécutions déclenchées sur les commits intermédiaires `d15c5486` et `5cc674c9` ont échoué pendant la compilation du compilateur C++, avant les étapes de compilation HLSL. Ces commits sont antérieurs à la correction finale du scanner. Le run correspondant au HEAD `f69a76b9` était encore en cours lors de cette mise à jour ; aucune réussite CI n'est donc revendiquée à ce stade.
+Les exécutions intermédiaires `d15c5486` et `5cc674c9` ont échoué pendant la compilation du compilateur C++, avant les étapes HLSL ; elles précèdent la correction finale. Le run [50060107783](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50060107783) sur `979eadfc` est terminé avec succès : le compilateur C++ et la compilation DXBC des shaders intégrés ainsi que la fixture multi-slots ont réussi. Les assertions supplémentaires du workflow (vérification explicite des arguments 0/5/10/15 et du token suffixé) ont ensuite été corrigées ; le run [50060362309](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50060362309) sur `0e67df39` est encore en cours.
 
 **État :** correctif et tests étendus poussés sur la branche ; validation Windows/FXC en attente.
+
+- **2026-12-17 — samplers DXBC :** scanner lexical durci, fixture multi-slots (0/5/10/15), contrôle d'identifiant suffixé et assertions CI. Compilation DXBC validée sur `979eadfc` ; assertions CI du dernier workflow encore en attente sur `0e67df39`.

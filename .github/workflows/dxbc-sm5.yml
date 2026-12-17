@@ -1,0 +1,60 @@
+name: DXBC SM5 shader validation
+
+on:
+  push:
+    paths:
+      - "UnleashedRecomp/tools/dxbc_shader_compiler.cpp"
+      - "UnleashedRecomp/gpu/shader/**"
+      - "UnleashedRecomp/gpu/imgui/**"
+      - "tools/XenosRecomp"
+      - ".github/workflows/dxbc-sm5.yml"
+  pull_request:
+    paths:
+      - "UnleashedRecomp/tools/dxbc_shader_compiler.cpp"
+      - "UnleashedRecomp/gpu/shader/**"
+      - "UnleashedRecomp/gpu/imgui/**"
+      - "tools/XenosRecomp"
+      - ".github/workflows/dxbc-sm5.yml"
+  workflow_dispatch:
+
+jobs:
+  compile-builtins:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: TheMrMilchmann/setup-msvc-dev@v4
+        with:
+          arch: x64
+      - name: Build SM5 DXBC compiler
+        shell: pwsh
+        run: cl /nologo /std:c++17 /EHsc /O2 /Fe:dxbc_shader_compiler.exe UnleashedRecomp/tools/dxbc_shader_compiler.cpp /link d3dcompiler.lib
+      - name: Compile all built-in shaders to DXBC
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path build/dxbc | Out-Null
+          $vertexShaders = @("copy_vs", "csd_no_tex_vs", "csd_vs", "imgui_vs", "movie_vs")
+          $shaders = @(
+            "blend_color_alpha_ps",
+            "copy_vs", "copy_color_ps", "copy_depth_ps",
+            "csd_filter_ps", "csd_no_tex_vs", "csd_vs",
+            "enhanced_motion_blur_ps",
+            "gaussian_blur_3x3", "gaussian_blur_5x5",
+            "gaussian_blur_7x7", "gaussian_blur_9x9",
+            "gamma_correction_ps",
+            "imgui_ps", "imgui_vs",
+            "movie_ps", "movie_vs",
+            "resolve_msaa_color_2x", "resolve_msaa_color_4x", "resolve_msaa_color_8x",
+            "resolve_msaa_depth_2x", "resolve_msaa_depth_4x", "resolve_msaa_depth_8x"
+          )
+          foreach ($shader in $shaders) {
+            $profile = if ($vertexShaders -contains $shader) { "vs_5_0" } else { "ps_5_0" }
+            $input = "UnleashedRecomp/gpu/shader/$shader.hlsl"
+            $output = "build/dxbc/$shader.h"
+            $symbol = "g_${shader}_dxbc"
+            Write-Host "Compiling $shader ($profile)"
+            & .\dxbc_shader_compiler.exe $input $profile $output $symbol
+            if ($LASTEXITCODE -ne 0) { throw "DXBC compilation failed for $shader (exit $LASTEXITCODE)" }
+          }

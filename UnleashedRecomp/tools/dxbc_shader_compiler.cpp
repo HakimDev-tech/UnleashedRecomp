@@ -318,6 +318,24 @@ int main(int argc, char** argv)
             R"(\s*\[\s*)" + binding.field + R"(\s*\])");
         sm5Source = std::regex_replace(sm5Source, accessPattern,
             binding.heap + "[" + std::to_string(binding.slot) + "]");
+
+        // FXC SM5 requires sampler-array indices to be compile-time literals.
+        // The D3D11 descriptor virtualization path maps each shared sampler
+        // field to a fixed physical slot, so propagate that mapping to helper
+        // arguments as well (for example tfetch2D(..., s0_SamplerDescriptorIndex, ...)).
+        if (binding.heap == "g_SamplerDescriptorHeap") {
+            const size_t declaration = sm5Source.find(binding.field);
+            const size_t declarationEnd = declaration == std::string::npos
+                ? std::string::npos : sm5Source.find(';', declaration);
+            if (declarationEnd != std::string::npos) {
+                const size_t useStart = declarationEnd + 1;
+                const std::string suffix = sm5Source.substr(useStart);
+                const std::regex fieldUse("\\b" + binding.field + "\\b");
+                sm5Source.replace(useStart, std::string::npos,
+                    std::regex_replace(suffix, fieldUse,
+                        std::to_string(binding.slot)));
+            }
+        }
     }
     // The gamma shader has one texture index in a compact b2 cbuffer; Plume
     // remaps that logical descriptor to t0 before the draw.

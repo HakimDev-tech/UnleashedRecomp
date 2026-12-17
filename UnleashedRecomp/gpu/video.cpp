@@ -3976,9 +3976,12 @@ static RenderShader* GetOrLinkShader(GuestShader* guestShader, uint32_t specCons
             else if (IsD3D11Backend())
             {
                 const auto* dxbcEntry = FindDxbcShaderCacheEntry(guestShader->shaderCacheEntry->hash);
-                if (dxbcEntry == nullptr || dxbcEntry->size == 0 || g_dxbcShaderCache == nullptr)
+                if (dxbcEntry == nullptr || g_dxbcShaderCache == nullptr ||
+                    dxbcEntry->size == 0 ||
+                    dxbcEntry->offset > g_dxbcCacheDecompressedSize ||
+                    dxbcEntry->size > g_dxbcCacheDecompressedSize - dxbcEntry->offset)
                 {
-                    assert(false && "DXBC shader cache entry is missing or invalid.");
+                    assert(false && "DXBC shader cache entry is missing or outside the decompressed cache.");
                     return nullptr;
                 }
 

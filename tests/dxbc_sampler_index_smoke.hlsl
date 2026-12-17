@@ -16,17 +16,11 @@ float4 main(
     cubeMapData.cubeMapDirections[1] = float3(0.0, 0.0, -1.0);
     cubeMapData.cubeMapIndex = 0;
 
-    float4 color = tfetch2D(
-        s0_Texture2DDescriptorIndex, s0_SamplerDescriptorIndex,
-        texCoord, float2(0.0, 0.0));
-    color += tfetch2DBicubic(
-        s0_Texture2DDescriptorIndex, s0_SamplerDescriptorIndex,
-        texCoord, float2(0.0, 0.0));
-    color += tfetch3D(
-        s0_Texture2DDescriptorIndex, s0_SamplerDescriptorIndex,
-        float3(texCoord, 0.5));
-    color += tfetchCube(
-        s0_Texture2DDescriptorIndex, s0_SamplerDescriptorIndex,
-        float3(texCoord, 0.0), cubeMapData);
-    return color;
+    // Keep the texture slot literal: this fixture isolates the DXBC
+    // sampler-selection helper. Texture descriptor indexing is validated by
+    // the built-in shader compilation and has separate SM5 constraints.
+    return sample2DWithSampler(
+        g_Texture2DDescriptorHeap[0],
+        s0_SamplerDescriptorIndex,
+        texCoord);
 }

@@ -293,15 +293,15 @@ enum class GraphicsBackend
 #ifdef UNLEASHED_RECOMP_D3D12
 static GraphicsBackend g_graphicsBackend = GraphicsBackend::D3D12;
 #else
-static constexpr GraphicsBackend g_graphicsBackend = GraphicsBackend::Vulkan;
+static GraphicsBackend g_graphicsBackend = GraphicsBackend::Vulkan;
 #endif
 
-static constexpr bool IsVulkanBackend()
+static bool IsVulkanBackend()
 {
     return g_graphicsBackend == GraphicsBackend::Vulkan;
 }
 
-static constexpr bool IsD3D11Backend()
+static bool IsD3D11Backend()
 {
     return g_graphicsBackend == GraphicsBackend::D3D11;
 }
@@ -3883,7 +3883,7 @@ static void ProcSetScissorRect(const RenderCommand& cmd)
     SetDirtyValue<int32_t>(g_dirtyStates.scissorRect, g_scissorRect.right, args.right);
 }
 
-static DxbcShaderCacheEntry* FindDxbcShaderCacheEntry(XXH64_hash_t hash)
+static const DxbcShaderCacheEntry* FindDxbcShaderCacheEntry(XXH64_hash_t hash)
 {
     auto end = g_dxbcShaderCacheEntries + g_shaderCacheEntryCount;
     auto findResult = std::lower_bound(g_dxbcShaderCacheEntries, end, hash,
@@ -3892,7 +3892,7 @@ static DxbcShaderCacheEntry* FindDxbcShaderCacheEntry(XXH64_hash_t hash)
             return lhs.hash < rhs;
         });
 
-    return findResult != end && findResult->hash == hash ? const_cast<DxbcShaderCacheEntry*>(findResult) : nullptr;
+    return findResult != end && findResult->hash == hash ? findResult : nullptr;
 }
 
 static RenderShader* GetOrLinkShader(GuestShader* guestShader, uint32_t specConstants)

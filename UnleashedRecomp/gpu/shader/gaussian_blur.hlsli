@@ -15,9 +15,10 @@ cbuffer PixelShaderConstants : register(b1, space4)
 {
     float4 g_ViewportSize : packoffset(c24);
     float4 g_offsets[2] : packoffset(c150);
-#define GET_OFFSETS(INDEX) select((INDEX) < 74, g_offsets[min(INDEX, 73)], 0.0)
     float4 g_weights : packoffset(c166);
 };
+
+#define GET_OFFSETS(INDEX) select((INDEX) < 74, g_offsets[min(INDEX, 73)], 0.0)
 
 cbuffer SharedConstants : register(b2, space4)
 {

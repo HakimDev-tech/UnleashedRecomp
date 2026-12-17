@@ -262,6 +262,52 @@ int main(int argc, char** argv)
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(g_Texture2DDescriptorHeap\s*\[\s*ResourceDescriptorIndex\s*\])"),
         "g_Texture2DDescriptorHeap[0]");
+    // Resolve every SharedConstants descriptor field to its physical
+    // D3D11 slot. The fields are laid out as four 16-entry arrays:
+    // Texture2D c0-c3, Texture3D c4-c7, cube c8-c11, samplers c12-c15.
+    struct DescriptorFieldBinding {
+        std::string field;
+        std::string heap;
+        uint32_t slot;
+    };
+    std::vector<DescriptorFieldBinding> descriptorBindings;
+    const std::regex descriptorFieldPattern(
+        R"(uint\s+([A-Za-z_][A-Za-z0-9_]*_(Texture2D|Texture3D|TextureCube|Sampler)DescriptorIndex)\s*:\s*packoffset\s*\(\s*c([0-9]+)\s*\.\s*([xyzw])\s*\)\s*;)");
+    for (std::sregex_iterator it(sm5Source.begin(), sm5Source.end(),
+             descriptorFieldPattern), end; it != end; ++it) {
+        const std::string field = (*it)[1].str();
+        const std::string type = (*it)[2].str();
+        const uint32_t registerIndex = static_cast<uint32_t>(
+            std::stoul((*it)[3].str()));
+        const std::string component = (*it)[4].str();
+        const uint32_t baseRegister = type == "Texture2D" ? 0u :
+            type == "Texture3D" ? 4u :
+            type == "TextureCube" ? 8u : 12u;
+        if (registerIndex < baseRegister || registerIndex >= baseRegister + 4u)
+            continue;
+        const uint32_t componentIndex = component == "x" ? 0u :
+            component == "y" ? 1u : component == "z" ? 2u : 3u;
+        const uint32_t slot = (registerIndex - baseRegister) * 4u +
+            componentIndex;
+        if (slot >= 16u) continue;
+        const std::string heap = type == "Texture2D"
+            ? "g_Texture2DDescriptorHeap" :
+            type == "Texture3D" ? "g_Texture3DDescriptorHeap" :
+            type == "TextureCube" ? "g_TextureCubeDescriptorHeap" :
+            "g_SamplerDescriptorHeap";
+        descriptorBindings.push_back({ field, heap, slot });
+    }
+    for (const auto &binding : descriptorBindings) {
+        const std::regex accessPattern(binding.heap +
+            R"(\s*\[\s*)" + binding.field + R"(\s*\])");
+        sm5Source = std::regex_replace(sm5Source, accessPattern,
+            binding.heap + "[" + std::to_string(binding.slot) + "]");
+    }
+    // The gamma shader has one texture index in a compact b2 cbuffer; Plume
+    // remaps that logical descriptor to t0 before the draw.
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_Texture2DDescriptorHeap\s*\[\s*g_TextureDescriptorIndex\s*\])"),
+        "g_Texture2DDescriptorHeap[0]");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
     // D3DPreprocess tokenizes the HLSL 64-bit suffix as "1ul l".

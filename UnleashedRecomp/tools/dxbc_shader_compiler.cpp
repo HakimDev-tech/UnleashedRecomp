@@ -122,6 +122,10 @@ int main(int argc, char** argv)
     // The built-in copy shaders use one 32-bit push constant at b3.
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(\[\s*\[\s*vk::push_constant\s*\]\s*\]\s*)"), "");
+    // Strip all remaining Vulkan-only HLSL attributes. Built-in shaders
+    // already carry D3D semantics/register declarations for the DXBC path.
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(\[\s*\[\s*vk::[A-Za-z_][A-Za-z0-9_]*\s*(\(\s*[^)]*\s*\))?\s*\]\s*\]\s*)"), "");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(ConstantBuffer\s*<\s*PushConstants\s*>\s*g_PushConstants\s*:\s*register\s*\(\s*b3\s*\)\s*;)"),
         "cbuffer PushConstants : register(b3) { uint ResourceDescriptorIndex : packoffset(c0.x); };");

@@ -10,7 +10,7 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 
 - `UnleashedRecomp` owns the application integration, including `UnleashedRecomp/gpu/video.cpp`.
 - `tools/XenosRecomp` is a Git submodule whose URL in `.gitmodules` now points to `HakimDev-tech/XenosRecomp`; its current gitlink commit was verified to exist in that fork.
-- `thirdparty/plume` is a Git submodule pointing to `renderbag/plume`, not a directory tracked as ordinary files by this repository. Plume backend source changes therefore require a separately writable Plume fork and a deliberate submodule pointer update. Do not attempt to commit files inside the checked-out submodule as if they belonged to this repository.
+- `thirdparty/plume` is a Git submodule whose URL in `.gitmodules` now points to `HakimDev-tech/plume`; its current gitlink commit was verified to exist in that fork. Plume source changes must be committed in that repository, then the parent gitlink updated when needed.
 - Existing shader cache data includes backend-specific DXIL and SPIR-V payloads. A D3D11 implementation must add DXBC without removing or invalidating existing caches.
 - The current renderer uses Plume abstractions for queues, command lists, synchronization, descriptors, resources, framebuffers, pipelines and swapchains. A D3D11 backend must satisfy the actual interface contracts rather than only expose a device and swapchain.
 

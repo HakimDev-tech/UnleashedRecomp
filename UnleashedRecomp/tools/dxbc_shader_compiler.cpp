@@ -75,6 +75,13 @@ int main(int argc, char** argv)
     }
     const std::string source((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
 
+    // The DXBC shared-constant declaration is an object-like macro. Remove
+    // the empty invocation before preprocessing so FXC does not leave a
+    // trailing "()" after expanding the declaration block.
+    std::string dxbcSource = std::regex_replace(
+        source, std::regex(R"(\bDEFINE_SHARED_CONSTANTS\s*\(\s*\))"),
+        "DEFINE_SHARED_CONSTANTS");
+
     ID3DBlob* preprocessed = nullptr;
     ID3DBlob* diagnostics = nullptr;
     const D3D_SHADER_MACRO macros[] = {
@@ -84,7 +91,7 @@ int main(int argc, char** argv)
         { nullptr, nullptr }
     };
     HRESULT hr = D3DPreprocess(
-        source.data(), source.size(), inputPath.c_str(), macros,
+        dxbcSource.data(), dxbcSource.size(), inputPath.c_str(), macros,
         D3D_COMPILE_STANDARD_FILE_INCLUDE, &preprocessed, &diagnostics);
     if (diagnostics)
     {

@@ -167,6 +167,10 @@ int main(int argc, char** argv)
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(g_TextureCubeDescriptorHeap\s*\[\s*s(\d+)_TextureCubeDescriptorIndex\s*\])"),
         "g_TextureCubeDescriptorHeap[$1]");
+    // The Plume copy path remaps its sole push-constant texture index to t0.
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_Texture2DDescriptorHeap\s*\[\s*ResourceDescriptorIndex\s*\])"),
+        "g_Texture2DDescriptorHeap[0]");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
     // D3DPreprocess tokenizes the HLSL 64-bit suffix as "1ul l".

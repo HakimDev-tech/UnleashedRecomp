@@ -108,4 +108,4 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - [x] Plume writable fork created; `.gitmodules` now points both Plume and XenosRecomp to the user's forks, with current gitlink commits verified.
 - [ ] Phase 0 interface and compatibility audit completed (initial Plume RHI, CMake and shader-build audit documented; full usage/format/SM5 compatibility matrix remains).
 - [x] Phase 1 started: explicit `GraphicsBackend` enum added in `video.cpp`; existing Vulkan/D3D12 selection paths migrated from the `g_vulkan` boolean.
-- [ ] Phase 1 complete: Plume D3D11 integration boundary and build configuration remain blocked on a writable Plume submodule fork.
+- [ ] Phase 1 complete: D3D11 Plume implementation, Windows CMake integration, explicit API selection and safe fallback policy remain to be implemented.

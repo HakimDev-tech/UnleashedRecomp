@@ -237,3 +237,10 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - Workflow DXBC run `50091238208` terminé avec succès : compilateur SM5, générateur XenosRecomp, compilation de tous les shaders intégrés, assertions et fixtures.
 - Artifact `dxbc-sm5-diagnostics` téléchargé et inspecté : aucune erreur FXC dans le journal. Avertissements connus (pragma once, pow sur valeurs négatives, modulus entier, analyse d'initialisation) restent à évaluer séparément.
 - Build Windows x64 complet run `50091238323` : checkout des sous-modules, accès aux assets privés, configuration MSVC/LLVM et préparation des ressources réussis ; étape Configure Release encore en cours au dernier contrôle. Aucun exécutable/ZIP validé à ce stade.
+
+### Correctif matrice de projection DXBC — 2026-12-17
+
+- Build complet run `50091238323` : échec FXC confirmé sur les accès `g_MtxProjection(0..3)`, tableau HLSL déclaré comme variable et non comme fonction.
+- XenosRecomp commit `2a64626` : émission conditionnelle de la matrice de projection ; SPIR-V conserve les accès via helper `g_MtxProjection(index)`, DXBC SM5 utilise les accès HLSL explicites `g_MtxProjection[index]`.
+- UnleashedRecomp commit `928b9ee` : gitlink `tools/XenosRecomp` mis à jour vers `2a64626`.
+- À valider par les workflows DXBC SM5 et build Windows x64 avant de considérer ce correctif comme acquis.

@@ -209,3 +209,13 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - Le workflow cible la branche `d3d11/dxbc-cache-bounds-validation`, compile le preset `x64-Clang-Release`, récupère les ressources privées via les secrets GitHub existants, puis produit une archive ZIP et un artefact Actions.
 - Le workflow a été ajouté dans le commit `66431cd1`.
 - **Statut :** le fichier est présent sur la branche. Aucun run associé au commit n'est encore retourné par l'API Actions ; la compilation complète et l'artefact ne sont donc pas validés à ce stade.
+
+
+### Premier build complet — blocage de ressources privées (2026-12-17)
+
+- Le workflow Windows x64 est bien déclenché : run [50065465296](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50065465296).
+- Ce premier run s'est arrêté à `Checkout private game assets` avec `Input required and not supplied: token`. Aucune configuration CMake ni compilation n'a commencé.
+- Le projet génère des sources à partir de `UnleashedRecompLib/private/default.xex`, `default.xexp` et `shader.ar`. Ces ressources ne sont pas versionnées dans le dépôt public et ne doivent pas y être ajoutées.
+- Le workflow attend les secrets de dépôt `ASSET_REPO` et `ASSET_REPO_TOKEN`, comme le workflow de validation existant.
+- Une seconde exécution a été déclenchée après ajout du chemin de suivi au filtre du workflow : run [50065953253](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50065953253). Au dernier contrôle, le checkout du dépôt et de ses sous-modules était encore en cours ; le checkout des ressources privées n'avait pas commencé.
+- **Statut build complet : bloqué en attente de configuration des secrets GitHub.** Pas de compilation ni d'archive ZIP validées à ce stade.

@@ -1,5 +1,32 @@
 #include "video.h"
 
+#ifdef UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS
+#include <plume_d3d11_render_device.h>
+#include "shader/blend_color_alpha_ps.hlsl.dxbc.h"
+#include "shader/copy_vs.hlsl.dxbc.h"
+#include "shader/copy_color_ps.hlsl.dxbc.h"
+#include "shader/copy_depth_ps.hlsl.dxbc.h"
+#include "shader/csd_filter_ps.hlsl.dxbc.h"
+#include "shader/csd_no_tex_vs.hlsl.dxbc.h"
+#include "shader/csd_vs.hlsl.dxbc.h"
+#include "shader/enhanced_motion_blur_ps.hlsl.dxbc.h"
+#include "shader/gaussian_blur_3x3.hlsl.dxbc.h"
+#include "shader/gaussian_blur_5x5.hlsl.dxbc.h"
+#include "shader/gaussian_blur_7x7.hlsl.dxbc.h"
+#include "shader/gaussian_blur_9x9.hlsl.dxbc.h"
+#include "shader/gamma_correction_ps.hlsl.dxbc.h"
+#include "shader/imgui_ps.hlsl.dxbc.h"
+#include "shader/imgui_vs.hlsl.dxbc.h"
+#include "shader/movie_ps.hlsl.dxbc.h"
+#include "shader/movie_vs.hlsl.dxbc.h"
+#include "shader/resolve_msaa_color_2x.hlsl.dxbc.h"
+#include "shader/resolve_msaa_color_4x.hlsl.dxbc.h"
+#include "shader/resolve_msaa_color_8x.hlsl.dxbc.h"
+#include "shader/resolve_msaa_depth_2x.hlsl.dxbc.h"
+#include "shader/resolve_msaa_depth_4x.hlsl.dxbc.h"
+#include "shader/resolve_msaa_depth_8x.hlsl.dxbc.h"
+#endif
+
 #include "imgui/imgui_common.h"
 #include "imgui/imgui_snapshot.h"
 #include "imgui/imgui_font_builder.h"
@@ -102,6 +129,12 @@ namespace plume
 {
 #ifdef UNLEASHED_RECOMP_D3D12
     extern std::unique_ptr<RenderInterface> CreateD3D12Interface();
+#endif
+#ifdef UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS
+    static std::unique_ptr<RenderInterface> CreateD3D11InterfaceWrapper()
+    {
+        return std::make_unique<D3D11RenderInterface>();
+    }
 #endif
 #ifdef SDL_VULKAN_ENABLED
     extern std::unique_ptr<RenderInterface> CreateVulkanInterface(RenderWindow sdlWindow);
@@ -1335,10 +1368,22 @@ static std::unique_ptr<GuestShader> g_enhancedMotionBlurShader;
 
 #define CREATE_SHADER(NAME) \
     g_device->createShader( \
-        IsVulkanBackend() ? g_##NAME##_spirv : g_##NAME##_dxil, \
-        IsVulkanBackend() ? sizeof(g_##NAME##_spirv) : sizeof(g_##NAME##_dxil), \
+        IsVulkanBackend() ? g_##NAME##_spirv : \
+            (IsD3D11Backend() ? g_##NAME##_dxbc : g_##NAME##_dxil), \
+        IsVulkanBackend() ? sizeof(g_##NAME##_spirv) : \
+            (IsD3D11Backend() ? sizeof(g_##NAME##_dxbc) : sizeof(g_##NAME##_dxil)), \
         "main", \
-        IsVulkanBackend() ? RenderShaderFormat::SPIRV : RenderShaderFormat::DXIL)
+        IsVulkanBackend() ? RenderShaderFormat::SPIRV : \
+            (IsD3D11Backend() ? RenderShaderFormat::DXBC : RenderShaderFormat::DXIL))
+
+#elif defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+
+#define CREATE_SHADER(NAME) \
+    g_device->createShader( \
+        IsD3D11Backend() ? g_##NAME##_dxbc : g_##NAME##_spirv, \
+        IsD3D11Backend() ? sizeof(g_##NAME##_dxbc) : sizeof(g_##NAME##_spirv), \
+        "main", \
+        IsD3D11Backend() ? RenderShaderFormat::DXBC : RenderShaderFormat::SPIRV)
 
 #else
 

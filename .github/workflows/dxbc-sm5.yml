@@ -35,6 +35,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path build/dxbc | Out-Null
+          $log = "build/dxbc-validation.log"
           $vertexShaders = @("copy_vs", "csd_no_tex_vs", "csd_vs", "imgui_vs", "movie_vs")
           $shaders = @(
             "blend_color_alpha_ps",
@@ -55,6 +56,7 @@ jobs:
             $output = "build/dxbc/$shader.h"
             $symbol = "g_${shader}_dxbc"
             Write-Host "Compiling $shader ($profile)"
-            & .\dxbc_shader_compiler.exe $input $profile $output $symbol
-            if ($LASTEXITCODE -ne 0) { throw "DXBC compilation failed for $shader (exit $LASTEXITCODE)" }
+            & .\dxbc_shader_compiler.exe $input $profile $output $symbol 2>&1 | Tee-Object -FilePath $log -Append
+            $exitCode = $LASTEXITCODE
+            if ($exitCode -ne 0) { throw "DXBC compilation failed for $shader (exit $exitCode)" }
           }

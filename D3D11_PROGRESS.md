@@ -80,7 +80,7 @@ Commit de synchronisation :
 
 ## Risques et points non validés
 
-1. **Remapping MSAA dans le runtime UnleashedRecomp :** le shader DXBC utilise désormais le slot t0. Il faut vérifier que le chemin de resolve lie effectivement la texture source correcte à t0 au moment de l'appel.
+1. **Remapping MSAA dans le runtime UnleashedRecomp :** audit statique effectué et chemin confirmé dans les sources UnleashedRecomp + Plume au commit référencé. La vérification d'exécution intégrée au jeu reste à faire.
 2. **Réécriture des samplers :** auditer la transformation du compilateur pour garantir qu'elle cible précisément le champ déclaré et ne remplace pas des occurrences dans des commentaires, des noms voisins ou une portée incorrecte.
 3. **Descripteurs :** vérifier les bindings SRV/UAV/samplers par stage, les changements de descriptor set et les collisions de slots.
 4. **Couverture des ressources :** compléter les cas formats, vues, buffers, index/vertex buffers, constantes et transitions d'usage.
@@ -90,13 +90,31 @@ Commit de synchronisation :
 ## Prochaines tâches — ordre de priorité
 
 - [ ] Vérifier les runs CI déclenchés par le HEAD `25c8e3c1` et relancer/adapter les workflows si nécessaire.
-- [ ] Auditer le chemin MSAA de bout en bout : sélection de la surface, descriptor set, binding t0 et dispatch/draw de resolve.
+- [x] Auditer le chemin MSAA côté code : sélection de la surface, descriptor set, remapping du push constant et binding t0 confirmés. Reste à valider en exécution réelle dans le jeu.
 - [ ] Durcir et tester la réécriture des champs sampler dans `dxbc_shader_compiler.cpp`.
 - [ ] Ajouter des tests WARP pour rebinding de descriptor sets, samplers, vertex/index buffers, formats de texture et blend state.
 - [ ] Construire intégralement UnleashedRecomp avec le sous-module Plume synchronisé.
 - [ ] Implémenter/valider la swapchain HWND et la présentation.
 - [ ] Tester le rendu du jeu sur une machine Windows avec GPU physique et consigner les résultats.
 
+## Audit MSAA — résultat détaillé
+
+Audit statique réalisé sur le HEAD de la branche UnleashedRecomp et le commit Plume référencé par son sous-module (`c91051ca1d65d845e40fdd649b4186e89295d010`).
+
+1. `CreateSurface` alloue un `descriptorIndex` à la surface et inscrit son `textureHolder` dans `g_textureDescriptorSet` à cet index.
+2. `ExecutePendingStretchRectCommands` sélectionne la surface source, choisit le pipeline MSAA selon le nombre d'échantillons, puis envoie `surface->descriptorIndex` comme push constant.
+3. Le command list global a préalablement attaché `g_textureDescriptorSet` au set 0, avec les tables texture 3D, cube et sampler aux sets suivants.
+4. Dans Plume, le chemin spécialisé de `D3D11CommandList::setGraphicsPushConstants` reconnaît le layout copy/resolve (4 descriptor sets, 3 root descriptors et push constant au binding 3).
+5. Il valide l'index logique, récupère l'SRV de cette entrée dans le set 0, la lie explicitement à `t0` pour VS/GS/PS, puis remplace l'index du push constant par l'index physique `0` attendu par le DXBC.
+6. Le shader DXBC compilé accède donc à `Texture2DMS[0]`, et cet index physique correspond bien à la SRV de la surface sélectionnée.
+
+**Conclusion :** le raccordement descriptorIndex → SRV logique → slot physique t0 est cohérent dans le code audité. Aucun correctif de code n'est justifié par cet audit. Cela ne constitue pas une validation GPU en exécution du jeu : il reste à confirmer que le chemin de resolve est effectivement exercé et que le contenu résultant est correct sur Windows.
+
+Sources auditées :
+- [UnleashedRecomp — video.cpp](https://github.com/HakimDev-tech/UnleashedRecomp/blob/d3d11/dxbc-cache-bounds-validation/UnleashedRecomp/gpu/video.cpp)
+- [Plume — plume_d3d11_command_queue.cpp](https://github.com/HakimDev-tech/plume/blob/c91051ca1d65d845e40fdd649b4186e89295d010/plume_d3d11_command_queue.cpp)
+
 ## Historique des mises à jour
 
+- **2026-12-17 — audit MSAA :** confirmation statique du remapping descriptorIndex → SRV → t0 ; aucune correction nécessaire à ce stade. Validation en jeu et sur GPU physique toujours en attente.
 - **2026-12-17 — création du journal :** consolidation de l'état connu des branches UnleashedRecomp et Plume, des commits et des validations CI. Progression indicative initiale : 65 %.

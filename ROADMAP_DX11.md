@@ -110,22 +110,22 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - [x] Phase 1 started: explicit `GraphicsBackend` enum added in `video.cpp`; existing Vulkan/D3D12 selection paths migrated from the `g_vulkan` boolean.
 - [ ] Phase 1 complete: D3D11 Plume implementation, Windows CMake integration, explicit API selection and safe fallback policy remain to be implemented.
 - [x] Published `D3D11_BACKEND_AUDIT.md` and `D3D11_RHI_MAPPING.md` with the initial backend audit, mandatory interface surface, D3D11 translation strategy and shader-toolchain constraints.
-- [ ] No D3D11 runtime implementation or Windows build has been validated yet.
+- [ ] No D3D11 runtime/WARP/game-startup test has been run. An earlier Plume MSVC compile passed (run `50020559397`); the latest timestamp-query and swapchain namespace changes are undergoing a new Windows build.
 - [x] Plume D3D11 native bootstrap primitives are present in the fork: hardware-adapter/device creation, native DXGI swapchain, and D3D11 event-query synchronization (`D3D11EventSync`).
 - [x] Shared Plume shader-format enum now distinguishes `DXBC` from `DXIL`; this is an API contract change only, not a DXBC compiler or cache implementation.
 - [x] `D3D11EventSync` is now wired into the initial Plume `D3D11CommandQueue` implementation for event-query waits/signals and fence completion; waits are CPU-side, not GPU queue-side.
-- [ ] `D3D11NativeSwapChain` remains a native helper and does not yet implement `RenderSwapChain`.
+- [x] `D3D11RenderSwapChain` now implements `RenderSwapChain` over the native DXGI swapchain, including acquire/present/resize and backbuffer texture exposure.
 - [x] Re-inspected the live Plume RHI contract and D3D12 reference declarations: the D3D12 implementation is centralized in `plume_d3d12.h/.cpp` (not separate command-list/queue source files); `RenderCommandList` has a broad pure-virtual surface covering graphics, compute, ray tracing, copies/resolves, AS builds, barriers and queries.
 - [x] Confirmed the D3D11 event-query helper is only a synchronization primitive: it does not provide command recording, queue submission, cross-queue GPU waits, or `RenderCommandQueue` integration.
 - [x] Initial command execution uses one D3D11 deferred context per command list, `FinishCommandList(FALSE)`, and serialized `ExecuteCommandList` submission. Unsupported pure-virtual operations invalidate the list and are rejected by the queue.
 - [x] Initial `D3D11CommandQueue` / `D3D11CommandList` pair added to Plume with explicit lifecycle, deferred-context ownership, list validation, and event-query completion semantics.
 - [x] D3D11 queue supports only `DIRECT`; `COMPUTE` and `COPY` queue creation is rejected. Draws are also rejected until graphics pipeline/resource binding exists.
-- [ ] `D3D11CommandQueue::createSwapChain` still returns an explicit failure; the native swapchain helper is not yet a `RenderSwapChain`.
+- [x] `D3D11CommandQueue::createSwapChain` creates the `D3D11RenderSwapChain` RHI wrapper.
 - [x] Plume now contains a first `D3D11RenderInterface` / `D3D11RenderDevice` factory for explicit DXBC backend construction, with conservative capabilities and explicit failure for unimplemented device factories.
 - [x] Plume D3D11 resource wrappers added: buffers (DEFAULT/UPLOAD/READBACK), 1D/2D/3D textures, texture views, framebuffer attachments, samplers, finite descriptor sets, and DXBC container validation/storage.
 - [x] Plume D3D11 graphics pipeline added: VS/GS/PS object creation from DXBC, input layout, rasterizer, blend and depth-stencil state objects, pipeline-layout validation, and per-stage register collision checks for SM5 (no register spaces).
 - [x] D3D11 command lists now bind graphics pipelines, push-constant CBVs, CBV/SRV/sampler descriptor entries, root CBVs, vertex/index buffers, viewports/scissors and framebuffers; draw and color/depth-stencil clear calls are implemented with argument, range, ownership and state validation.
-- [x] D3D11 raw byte-address SRV descriptors are supported; unsupported structured/formatted buffers, UAV descriptor bindings, read-write descriptor ranges, compute/ray tracing, copies/resolves, query pools, pools, dynamic depth bias and capture remain explicitly unavailable.
+- [x] D3D11 raw byte-address SRV descriptors are supported; unsupported structured/formatted buffers, UAV descriptor bindings, read-write descriptor ranges, compute/ray tracing, copies/resolves, pools, dynamic depth bias and capture remain explicitly unavailable. Timestamp query pools are now implemented with D3D11 timestamp/disjoint queries.
 - [x] Added `.github/workflows/d3d11-windows.yml` to configure and compile the Plume target with MSVC on Windows for D3D11 changes.
 - [ ] `D3D11CommandQueue::createSwapChain` still returns an explicit failure; the native swapchain helper is not yet a `RenderSwapChain`.
 - [ ] DXBC compilation from XenosRecomp is not implemented; Plume currently accepts and loads already-compiled DXBC only.
@@ -142,7 +142,7 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - Added opt-in Plume target PLUME_BUILD_D3D11_SMOKE_TEST and tests/d3d11_swapchain_smoke.cpp for clear -> present -> resize -> clear -> present.
 - Added a Windows-only DxcCompiler::compileDxbc entry point using D3DCompile with vs_5_0 / ps_5_0; enabled the d3dcompiler link and XENOS_RECOMP_DXBC option in XenosRecomp.
 - NOT YET COMPLETE (historical status at this stage): DXBC cache emission, metadata, and runtime selection were implemented in the subsequent DXBC cache generation follow-up below. Built-in shader variants are now generated by the later built-in DXBC section; backend activation remains blocked by RHI gaps.
-- VALIDATION PENDING: no Windows/MSVC build or WARP/hardware execution has been run. The smoke test is added but not yet executed. Do not select D3D11 as a game backend yet.
+- VALIDATION PENDING: the latest Windows/MSVC build is being rerun after the swapchain namespace correction. The smoke test is not yet executed. Do not select D3D11 as a game backend yet.
 
 
 ## DXBC cache generation follow-up (2026-12-17)
@@ -171,3 +171,12 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - NOT YET COMPLETE: the wrapper is deliberately not added to the backend candidate list. D3D11 cannot initialize the current video path yet: it rejects COPY queues, copy/resolve commands, and bindless descriptor sets; the current video initialization creates a COPY queue and requests boundless descriptor ranges. These are hard incompatibilities, not optional features.
 - NOT YET COMPLETE: the SM5 built-in shader compilation path has not yet been run with MSVC/FXC. The HLSL compatibility transforms and resource-register mapping require compile-time and runtime validation before use.
 - VALIDATION PENDING: no Windows build, shader corpus compile, WARP execution, or game startup has been performed for this change. D3D11 remains unavailable as a selectable game backend; Vulkan/D3D12 startup selection is unchanged.
+
+
+## Timestamp query pool implementation (2026-12-17)
+
+- [x] Added a D3D11 timestamp query pool using one `D3D11_QUERY_TIMESTAMP` per result and a `D3D11_QUERY_TIMESTAMP_DISJOINT` interval.
+- [x] `resetQueryPool` begins the disjoint interval on the deferred context; `writeTimestamp` records timestamps and closes the interval after the requested range has been written.
+- [x] `queryResults` reads results from the immediate context and converts GPU ticks to nanoseconds using the disjoint query frequency, matching the D3D12 profiler's result units.
+- [x] Extended the standalone swapchain smoke test to validate two ordered timestamp results across clear/present and resize passes.
+- [ ] Windows build and WARP execution of the timestamp path remain pending. Query pools do not unblock the COPY queue or the resource upload/copy paths.

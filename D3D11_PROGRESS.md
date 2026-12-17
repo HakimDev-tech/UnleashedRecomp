@@ -219,3 +219,12 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - Le workflow attend les secrets de dépôt `ASSET_REPO` et `ASSET_REPO_TOKEN`, comme le workflow de validation existant.
 - Une seconde exécution a été déclenchée après ajout du chemin de suivi au filtre du workflow : run [50065953253](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50065953253). Au dernier contrôle, le checkout du dépôt et de ses sous-modules était encore en cours ; le checkout des ressources privées n'avait pas commencé.
 - **Statut build complet : bloqué en attente de configuration des secrets GitHub.** Pas de compilation ni d'archive ZIP validées à ce stade.
+
+### Diagnostic DXBC et relance intégration — 2026-12-17
+
+- Le build complet run `50086665009` a exposé un HLSL généré contenant les caractères littéraux `\\n` après le cbuffer. Correction dans XenosRecomp : émission de véritables retours à la ligne (commit `53708b0`), puis mise à jour du gitlink dans UnleashedRecomp (commit `d6b8488`).
+- Le run DXBC `50089145763` a compilé les shaders intégrés jusqu'au bout, puis échoué sur une assertion sampler exécutée après compilation de la fixture de tableaux, laquelle remplaçait le fichier HLSL prétraité.
+- Correction du workflow `.github/workflows/dxbc-sm5.yml` : les assertions sampler lisent désormais leur propre sortie immédiatement après compilation, et la fixture tableaux est vérifiée séparément. Commit `8028b99`.
+- Nouveau run DXBC `50090128290` : checkout et configuration du générateur terminés ; compilation de XenosRecomp en cours au dernier contrôle.
+- Run d'intégration complet `50089145327` : accès aux ressources privées et préparation de l'environnement réussis ; étape Configure Release encore en cours. Aucun build final ni ZIP validé.
+- **Prochaine validation :** obtenir le succès du run DXBC `50090128290`, puis relancer/valider l'intégration complète sur le dernier commit. Le run complet précédent ne contient pas le correctif du workflow DXBC.

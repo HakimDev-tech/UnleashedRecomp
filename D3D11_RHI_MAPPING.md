@@ -122,3 +122,57 @@ Consequently, D3D11 selection must not be enabled yet. Before wiring it into thi
 5. A deliberate policy for Intel hardware; the current D3D12-specific Intel redirection must not accidentally redirect D3D11 to Vulkan or misclassify the selected backend.
 
 This is a source audit only. It does not establish that the enum migration or current D3D12/Vulkan behavior has been built or runtime-tested in this environment.
+
+## Renderer call-site inventory (expanded)
+
+A direct source scan of the current GPU renderer files found the following Plume calls in `UnleashedRecomp/gpu/video.cpp` (counts are syntactic call-site counts, not runtime frequency):
+
+| API | Call sites |
+|---|---:|
+| `createBuffer` | 9 |
+| `createTexture` | 8 |
+| `createShader` | 5 |
+| `createGraphicsPipeline` | 22 |
+| `createFramebuffer` | 4 |
+| `createCommandQueue` | 2 |
+| `createCommandFence` | 2 |
+| `createCommandSemaphore` | 2 |
+| `createQueryPool` | 1 |
+| `createSampler` | 2 |
+| `setGraphicsDescriptorSet` | 7 |
+| `setGraphicsRootDescriptor` | 1 |
+| `drawInstanced` | 4 |
+| `drawIndexedInstanced` | 4 |
+| `resetQueryPool` | 1 |
+| `writeTimestamp` | 2 |
+| `resolveTexture` | 1 |
+| `resolveTextureRegion` | 1 |
+
+The inspected GPU UI helper and video patch translation units had no direct occurrences of the searched device/command API methods. This is a targeted scan of renderer-facing files, not a full transitive repository scan; call sites through helper wrappers or other translation units may still exist.
+
+### Important D3D11-specific findings
+
+- The renderer creates both a primary queue and a `RenderCommandListType::COPY` queue. D3D11 has no independent copy queue. The D3D11 implementation must serialize copy work on the immediate context or use deferred contexts only where the semantics and resource lifetime are safe. It must not claim asynchronous queue overlap.
+- The renderer uses fences and semaphores around frame submission and swap-chain acquisition/presentation. D3D11 needs an explicit event-query/fence emulation with well-defined CPU waits and ordering; semaphores cannot be treated as native D3D12 fence objects.
+- The single `setGraphicsRootDescriptor` call site is in `SetRootDescriptor`. The non-Vulkan path passes a buffer reference and index; Vulkan instead writes a 64-bit device address through push constants. D3D11 has no GPU virtual-address root descriptor. This call must be traced to its shader-side meaning and represented as an explicit bounded SRV/CBV binding (or a redesigned shader binding) before D3D11 can run the guest shaders. Returning a fake device address is not acceptable.
+- Timestamp query writes bracket the renderer command stream. D3D11 timestamp support requires a `TIMESTAMP_DISJOINT` interval and non-blocking result collection; the existing two-query interface usage must be mapped without stalling every frame.
+- The application uses descriptor sets at graphics set indices 0 through 3. D3D11 must translate the actual descriptor range declarations into stage-specific SRV/UAV/CBV/sampler slots and apply them before draw calls. Descriptor set index itself is not a native D3D11 concept.
+
+## Proposed D3D11 object model
+
+The implementation should use WRL `Microsoft::WRL::ComPtr` for COM ownership and keep public Plume interfaces as thin adapters:
+
+- `D3D11Interface`: DXGI adapter enumeration and device creation entry point.
+- `D3D11Device`: device/context, feature level, adapter description, capabilities, format/sample queries and object factories.
+- `D3D11CommandQueue`: immediate-context submission serialization, event-query fence waits and swap-chain creation.
+- `D3D11CommandList`: deferred-context recording where supported, otherwise a carefully serialized immediate-context command recorder; explicit state cache and hazard unbinding.
+- `D3D11SwapChain`: DXGI swap chain and back-buffer texture wrappers, resize/present/occlusion handling.
+- `D3D11Buffer` / `D3D11Texture` and view wrappers: validated descriptors, map/unmap and COM lifetime.
+- `D3D11DescriptorSet`: CPU-side typed binding table; bind to shader stages at pipeline/descriptor application time.
+- `D3D11PipelineLayout`: validated mapping from Plume descriptor ranges to fixed D3D11 register slots and constant-buffer ranges.
+- `D3D11GraphicsPipeline`: compiled VS/PS plus input layout and immutable rasterizer/blend/depth state objects.
+- `D3D11Framebuffer`: RTV/DSV collection with dimension/sample compatibility validation.
+- `D3D11QueryPool`: timestamp/disjoint query objects and asynchronous result storage.
+- `D3D11CommandFence` / `D3D11CommandSemaphore`: explicit query-backed synchronization wrappers with documented CPU/GPU semantics.
+
+Do not start by copying the D3D12 descriptor heap allocator or D3D12 resource-state tracker. Those mechanisms are backend-specific and would encode the wrong synchronization model for D3D11.

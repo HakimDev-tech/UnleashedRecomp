@@ -76,6 +76,17 @@ jobs:
           & .\dxbc_shader_compiler.exe tests/dxbc_sampler_index_smoke.hlsl ps_5_0 build/dxbc/sampler_index_smoke.h g_sampler_index_smoke_dxbc 2>&1 | Tee-Object -FilePath $log -Append
           $exitCode = $LASTEXITCODE
           if ($exitCode -ne 0) { throw "DXBC sampler-index fixture compilation failed (exit $exitCode)" }
+          $preprocessed = Get-Content "build/dxbc-preprocessed.hlsl" -Raw
+          foreach ($slot in @(0, 5, 10, 15)) {
+            if ($preprocessed -notmatch "sample2DWithSampler\\s*\\(\\s*sampledTexture\\s*,\\s*$slot\\s*,") {
+              throw "Sampler field was not rewritten to physical slot $slot"
+            }
+          }
+          foreach ($field in @("s0_SamplerDescriptorIndex", "s5_SamplerDescriptorIndex", "s10_SamplerDescriptorIndex", "s15_SamplerDescriptorIndex")) {
+            if ($preprocessed -notmatch "//[^\\r\\n]*" + [regex]::Escape($field)) {
+              throw "Expected comment reference was not preserved: $field"
+            }
+          }
       - name: Upload DXBC compiler diagnostics
         if: always()
         uses: actions/upload-artifact@v4

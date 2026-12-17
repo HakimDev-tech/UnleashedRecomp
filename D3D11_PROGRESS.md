@@ -201,3 +201,11 @@ La création HWND, `Present()` et `ResizeBuffers()` ne sont donc pas considéré
 Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregistrement du command list. Le test WARP valide le chemin de remapping et le rendu MSAA, mais le shader de rendu utilisé ne consomme pas individuellement les 16 samplers. La preuve fonctionnelle de chaque slot physique reste ouverte ; aucune inspection du contexte immédiat après exécution différée ne doit être réintroduite.
 
 - **2026-12-17 — Plume synchronisé :** sous-module déplacé vers `53b18591`, CI Plume verte. Swapchain HWND non exécutée sur le runner ; validation de consommation shader des 16 slots encore à renforcer.
+
+
+### Pipeline d'intégration Windows — 2026-12-17
+
+- Ajout de `.github/workflows/d3d11-windows-integration.yml`.
+- Le workflow cible la branche `d3d11/dxbc-cache-bounds-validation`, compile le preset `x64-Clang-Release`, récupère les ressources privées via les secrets GitHub existants, puis produit une archive ZIP et un artefact Actions.
+- Le workflow a été ajouté dans le commit `66431cd1`.
+- **Statut :** le fichier est présent sur la branche. Aucun run associé au commit n'est encore retourné par l'API Actions ; la compilation complète et l'artefact ne sont donc pas validés à ce stade.

@@ -115,6 +115,12 @@ int main(int argc, char** argv)
         preprocessed->GetBufferSize());
     preprocessed->Release();
 
+    // Included HLSL files may invoke DEFINE_SHARED_CONSTANTS() after
+    // D3DPreprocess has expanded the object-like DXBC macro, leaving a stray
+    // empty call expression after g_AlphaThreshold.
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"((g_AlphaThreshold\s*:\s*packoffset\s*\(\s*c17\s*\.\s*x\s*\)\s*;)\s*\(\s*\)\s*;)"),
+        "$1");
     // Remove Vulkan-only annotations and flatten descriptor spaces into the
     // fixed register ranges used by the D3D11 descriptor-set implementation.
     replaceAll(sm5Source, "[[vk::push_constant]]", "");

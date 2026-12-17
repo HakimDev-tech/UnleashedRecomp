@@ -108,35 +108,35 @@ int main(int argc, char** argv)
     // D3DPreprocess normalizes whitespace in register declarations. Regex
     // matching keeps the SM5 transform independent of that formatting.
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\\s*\\(\\s*t0\\s*,\\s*space0\\s*\\))"), "register(t0)");
+        std::regex(R"(register\s*\(\s*t0\s*,\s*space0\s*\))"), "register(t0)");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\\s*\\(\\s*t0\\s*,\\s*space1\\s*\\))"), "register(t16)");
+        std::regex(R"(register\s*\(\s*t0\s*,\s*space1\s*\))"), "register(t16)");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\\s*\\(\\s*t0\\s*,\\s*space2\\s*\\))"), "register(t32)");
+        std::regex(R"(register\s*\(\s*t0\s*,\s*space2\s*\))"), "register(t32)");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\\s*\\(\\s*s0\\s*,\\s*space3\\s*\\))"), "register(s0)");
+        std::regex(R"(register\s*\(\s*s0\s*,\s*space3\s*\))"), "register(s0)");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\\s*\\(\\s*s0\\s*,\\s*space1\\s*\\))"), "register(s0)");
+        std::regex(R"(register\s*\(\s*s0\s*,\s*space1\s*\))"), "register(s0)");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(register\\s*\\(\\s*b0\\s*,\\s*space2\\s*\\))"), "register(b0)");
-    sm5Source = std::regex_replace(sm5Source, std::regex(R"(,\\s*space4\\b)"), "");
+        std::regex(R"(register\s*\(\s*b0\s*,\s*space2\s*\))"), "register(b0)");
+    sm5Source = std::regex_replace(sm5Source, std::regex(R"(,\s*space4\b)"), "");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_Texture2DDescriptorHeap\\s*\\[\\s*\\])"), "g_Texture2DDescriptorHeap[16]");
+        std::regex(R"(g_Texture2DDescriptorHeap\s*\[\s*\])"), "g_Texture2DDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_Texture3DDescriptorHeap\\s*\\[\\s*\\])"), "g_Texture3DDescriptorHeap[16]");
+        std::regex(R"(g_Texture3DDescriptorHeap\s*\[\s*\])"), "g_Texture3DDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_TextureCubeDescriptorHeap\\s*\\[\\s*\\])"), "g_TextureCubeDescriptorHeap[16]");
+        std::regex(R"(g_TextureCubeDescriptorHeap\s*\[\s*\])"), "g_TextureCubeDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(g_SamplerDescriptorHeap\\s*\\[\\s*\\])"), "g_SamplerDescriptorHeap[16]");
+        std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*\])"), "g_SamplerDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(1ull\\s*<<\\s*semanticIndex)"), "1u << semanticIndex");
+        std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
     // FXC's second preprocessing pass is more reliable with an object-like
     // macro for the zero-argument shared-constant declaration block.
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(#\\s*define\\s+DEFINE_SHARED_CONSTANTS\\s*\\(\\s*\\))"),
+        std::regex(R"(#\s*define\s+DEFINE_SHARED_CONSTANTS\s*\(\s*\))"),
         "#define DEFINE_SHARED_CONSTANTS");
     sm5Source = std::regex_replace(sm5Source,
-        std::regex(R"(\\bDEFINE_SHARED_CONSTANTS\\s*\\(\\s*\\))"),
+        std::regex(R"(\bDEFINE_SHARED_CONSTANTS\s*\(\s*\))"),
         "DEFINE_SHARED_CONSTANTS");
 
     if (std::getenv("UNLEASHED_DXBC_DUMP_PREPROCESSED")) {

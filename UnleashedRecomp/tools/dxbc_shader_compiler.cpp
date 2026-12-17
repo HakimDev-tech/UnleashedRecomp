@@ -324,11 +324,17 @@ int main(int argc, char** argv)
         // field to a fixed physical slot, so propagate that mapping to helper
         // arguments as well (for example tfetch2D(..., s0_SamplerDescriptorIndex, ...)).
         if (binding.heap == "g_SamplerDescriptorHeap") {
-            const size_t declaration = sm5Source.find(binding.field);
-            const size_t declarationEnd = declaration == std::string::npos
-                ? std::string::npos : sm5Source.find(';', declaration);
-            if (declarationEnd != std::string::npos) {
-                const size_t useStart = declarationEnd + 1;
+            // Locate the actual SharedConstants field declaration rather
+            // than the first textual occurrence (which could be a comment).
+            // Only rewrite tokens after that declaration, preserving its name
+            // and avoiding accidental edits to unrelated source text.
+            const std::regex fieldDeclaration(
+                "uint\\s+" + binding.field +
+                R"(\s*:\s*packoffset\s*\(\s*c[0-9]+\s*\.\s*[xyzw]\s*\)\s*;)");
+            std::smatch declarationMatch;
+            if (std::regex_search(sm5Source, declarationMatch, fieldDeclaration)) {
+                const size_t useStart = static_cast<size_t>(
+                    declarationMatch.position() + declarationMatch.length());
                 const std::string suffix = sm5Source.substr(useStart);
                 const std::regex fieldUse("\\b" + binding.field + "\\b");
                 sm5Source.replace(useStart, std::string::npos,

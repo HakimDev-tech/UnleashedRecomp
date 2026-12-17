@@ -117,6 +117,16 @@ int main(int argc, char** argv)
     // Remove Vulkan-only annotations and flatten descriptor spaces into the
     // fixed register ranges used by the D3D11 descriptor-set implementation.
     replaceAll(sm5Source, "[[vk::push_constant]]", "");
+    // FXC SM5 has no Vulkan attributes or ConstantBuffer<T> object syntax.
+    // The built-in copy shaders use one 32-bit push constant at b3.
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(\[\s*\[\s*vk::push_constant\s*\]\s*\]\s*)"), "");
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(ConstantBuffer\s*<\s*PushConstants\s*>\s*g_PushConstants\s*:\s*register\s*\(\s*b3\s*\)\s*;)"),
+        "cbuffer PushConstants : register(b3) { uint ResourceDescriptorIndex : packoffset(c0.x); };");
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_PushConstants\s*\.\s*ResourceDescriptorIndex)"),
+        "ResourceDescriptorIndex");
     // D3DPreprocess normalizes whitespace in register declarations. Regex
     // matching keeps the SM5 transform independent of that formatting.
     sm5Source = std::regex_replace(sm5Source,

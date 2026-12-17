@@ -127,6 +127,9 @@ int main(int argc, char** argv)
     replaceAll(sm5Source,
         "ConstantBuffer < PushConstants > g_PushConstants : register ( b3  ) ;",
         "cbuffer PushConstants : register(b3) { uint ResourceDescriptorIndex : packoffset(c0.x); };");
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(ConstantBuffer[^\r\n]*g_PushConstants[^\r\n]*b3[^\r\n]*;)"),
+        "cbuffer PushConstants : register(b3) { uint ResourceDescriptorIndex : packoffset(c0.x); };");
     replaceAll(sm5Source, "g_PushConstants . ResourceDescriptorIndex",
         "ResourceDescriptorIndex");
     sm5Source = std::regex_replace(sm5Source,

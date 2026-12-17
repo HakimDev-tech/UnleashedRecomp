@@ -227,3 +227,7 @@ This table is an implementation policy, not a claim that these capability values
 ## Next implementation gate
 
 Before writing the first backend class, the remaining design blocker is the complete descriptor-layout and pipeline-state usage inventory, including the exact register ranges and shader stage visibility generated for the game shader corpus. This is necessary to avoid choosing a D3D11 register allocation that later conflicts with generated HLSL/DXBC.
+
+## Shader format contract update
+
+Plume's shared `RenderShaderFormat` enum now includes `DXBC` as a distinct format (commit `aec1ef70eb8539553c226bdf6814190949c5f321` in `HakimDev-tech/plume`). The D3D11 path must advertise `DXBC` and reject DXIL/SPIR-V blobs; the D3D12 path continues to advertise and accept only `DXIL`. This enum addition does not itself implement DXBC compilation, shader cache storage, or shader creation.

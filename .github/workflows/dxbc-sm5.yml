@@ -14,6 +14,7 @@ on:
       - "UnleashedRecomp/tools/dxbc_shader_compiler.cpp"
       - "UnleashedRecomp/gpu/shader/**"
       - "UnleashedRecomp/gpu/imgui/**"
+      - "tests/dxbc_sampler_index_smoke.hlsl"
       - "tools/XenosRecomp"
       - ".github/workflows/dxbc-sm5.yml"
   workflow_dispatch:

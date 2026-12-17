@@ -140,6 +140,12 @@ int main(int argc, char** argv)
         std::regex(R"(g_TextureCubeDescriptorHeap\s*\[\s*\])"), "g_TextureCubeDescriptorHeap[16]");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*\])"), "g_SamplerDescriptorHeap[16]");
+    // Unleashed's SharedConstants sampler fields are remapped by Plume to
+    // their matching physical slots. Make that slot static for SM5, which
+    // forbids dynamically indexed sampler arrays.
+    sm5Source = std::regex_replace(sm5Source,
+        std::regex(R"(g_SamplerDescriptorHeap\s*\[\s*s(\d+)_SamplerDescriptorIndex\s*\])"),
+        "g_SamplerDescriptorHeap[$1]");
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(1ull\s*<<\s*semanticIndex)"), "1u << semanticIndex");
     // D3DPreprocess tokenizes the HLSL 64-bit suffix as "1ul l".

@@ -130,6 +130,24 @@ int main(int argc, char** argv)
     sm5Source = std::regex_replace(sm5Source,
         std::regex(R"(ConstantBuffer[^\r\n]*g_PushConstants[^\r\n]*b3[^\r\n]*;)"),
         "cbuffer PushConstants : register(b3) { uint ResourceDescriptorIndex : packoffset(c0.x); };");
+    // Keep this transformation independent of whitespace emitted by
+    // D3DPreprocess: replace the complete declaration line by token search.
+    size_t pushConstantPosition = sm5Source.find("ConstantBuffer");
+    while (pushConstantPosition != std::string::npos) {
+        const size_t lineEnd = sm5Source.find('\n', pushConstantPosition);
+        const size_t lineLength = (lineEnd == std::string::npos
+            ? sm5Source.size() : lineEnd) - pushConstantPosition;
+        const std::string declaration = sm5Source.substr(
+            pushConstantPosition, lineLength);
+        if (declaration.find("g_PushConstants") != std::string::npos &&
+            declaration.find("b3") != std::string::npos) {
+            sm5Source.replace(pushConstantPosition, lineLength,
+                "cbuffer PushConstants : register(b3) { uint ResourceDescriptorIndex : packoffset(c0.x); };");
+            break;
+        }
+        if (lineEnd == std::string::npos) break;
+        pushConstantPosition = sm5Source.find("ConstantBuffer", lineEnd + 1);
+    }
     replaceAll(sm5Source, "g_PushConstants . ResourceDescriptorIndex",
         "ResourceDescriptorIndex");
     sm5Source = std::regex_replace(sm5Source,

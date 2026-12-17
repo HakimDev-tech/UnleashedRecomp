@@ -111,3 +111,7 @@ This roadmap is based on the current repository layout and the existing Plume/Xe
 - [ ] Phase 1 complete: D3D11 Plume implementation, Windows CMake integration, explicit API selection and safe fallback policy remain to be implemented.
 - [x] Published `D3D11_BACKEND_AUDIT.md` and `D3D11_RHI_MAPPING.md` with the initial backend audit, mandatory interface surface, D3D11 translation strategy and shader-toolchain constraints.
 - [ ] No D3D11 runtime implementation or Windows build has been validated yet.
+- [x] Plume D3D11 native bootstrap primitives are present in the fork: hardware-adapter/device creation, native DXGI swapchain, and D3D11 event-query synchronization (`D3D11EventSync`).
+- [x] Shared Plume shader-format enum now distinguishes `DXBC` from `DXIL`; this is an API contract change only, not a DXBC compiler or cache implementation.
+- [ ] `D3D11EventSync` is not yet wired into a `RenderCommandQueue`; queue submission, semaphore ownership and command-list execution are still pending.
+- [ ] `D3D11NativeSwapChain` remains a native helper and does not yet implement `RenderSwapChain`.

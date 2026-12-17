@@ -12,6 +12,7 @@ on:
       - "thirdparty/plume"
       - "thirdparty/CMakeLists.txt"
       - ".github/workflows/d3d11-windows-integration.yml"
+      - "D3D11_PROGRESS.md"
   workflow_dispatch:
 
 permissions:

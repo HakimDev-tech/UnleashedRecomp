@@ -315,25 +315,26 @@ int main(int argc, char** argv)
     }
     for (const auto &binding : descriptorBindings) {
         if (binding.heap == "g_SamplerDescriptorHeap") {
-            // Rewrite the declared identifier only in HLSL code, not in
-            // comments or quoted literals. Token boundaries prevent edits to
-            // similarly named identifiers.
-            const std::regex fieldDeclaration(
-                "uint\\\\s+" + binding.field +
-                R"(\\s*:\\s*packoffset\\s*\\(\\s*c[0-9]+\\s*\\.\\s*[xyzw]\\s*\\)\\s*;)");
-            std::smatch declarationMatch;
-            if (!std::regex_search(sm5Source, declarationMatch, fieldDeclaration))
+            // Find the actual declaration, then rewrite identifier tokens in
+            // code only. Comments, quoted literals and longer identifiers stay intact.
+            const std::string declarationPrefix = "uint " + binding.field;
+            size_t declarationStart = sm5Source.find(declarationPrefix);
+            if (declarationStart == std::string::npos)
+                continue;
+            const size_t declarationEnd = sm5Source.find(';', declarationStart);
+            if (declarationEnd == std::string::npos ||
+                sm5Source.substr(declarationStart, declarationEnd - declarationStart)
+                    .find("packoffset") == std::string::npos)
                 continue;
 
-            const size_t useStart = static_cast<size_t>(
-                declarationMatch.position() + declarationMatch.length());
+            const size_t useStart = declarationEnd + 1;
             const std::string replacement = std::to_string(binding.slot);
             size_t i = useStart;
             enum class LexState { Code, LineComment, BlockComment, String };
             LexState state = LexState::Code;
             while (i < sm5Source.size()) {
                 const char c = sm5Source[i];
-                const char next = i + 1 < sm5Source.size() ? sm5Source[i + 1] : '\\0';
+                const char next = i + 1 < sm5Source.size() ? sm5Source[i + 1] : '\0';
                 if (state == LexState::Code) {
                     if (c == '/' && next == '/') { state = LexState::LineComment; i += 2; continue; }
                     if (c == '/' && next == '*') { state = LexState::BlockComment; i += 2; continue; }
@@ -355,18 +356,18 @@ int main(int argc, char** argv)
                         continue;
                     }
                 } else if (state == LexState::LineComment) {
-                    if (c == '\\n') state = LexState::Code;
+                    if (c == '\n') state = LexState::Code;
                 } else if (state == LexState::BlockComment) {
                     if (c == '*' && next == '/') { state = LexState::Code; i += 2; continue; }
                 } else if (state == LexState::String) {
-                    if (c == '\\\\') { i += (i + 1 < sm5Source.size() ? 2 : 1); continue; }
+                    if (c == '\\') { i += (i + 1 < sm5Source.size() ? 2 : 1); continue; }
                     if (c == '"') state = LexState::Code;
                 }
                 ++i;
             }
         } else {
             const std::regex accessPattern(binding.heap +
-                R"(\\s*\\[\\s*)" + binding.field + R"(\\s*\\])");
+                R"(\s*\[\s*)" + binding.field + R"(\s*\])");
             sm5Source = std::regex_replace(sm5Source, accessPattern,
                 binding.heap + "[" + std::to_string(binding.slot) + "]");
         }

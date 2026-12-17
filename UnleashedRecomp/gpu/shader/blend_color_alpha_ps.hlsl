@@ -26,10 +26,10 @@ float4 main(
     in float4 iPos : SV_Position,
     in float4 iTexCoord0 : TEXCOORD0) : SV_Target0
 {
-    Texture2D<float4> texture = g_Texture2DDescriptorHeap[s0_Texture2DDescriptorIndex];
+    Texture2D<float4> sampledTexture = g_Texture2DDescriptorHeap[s0_Texture2DDescriptorIndex];
     SamplerState samplerState = g_SamplerDescriptorHeap[s0_SamplerDescriptorIndex];
     
-    float4 color = texture.Sample(samplerState, iTexCoord0.xy);
+    float4 color = sampledTexture.Sample(samplerState, iTexCoord0.xy);
     
     if (any(or(iTexCoord0.xy < 0.0, iTexCoord0.xy > 1.0)))
         color = float4(0.0, 0.0, 0.0, 1.0);

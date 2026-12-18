@@ -1754,7 +1754,11 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
     GameWindow::Init(sdlVideoDriver);
 
 #ifdef UNLEASHED_RECOMP_D3D12
+#ifdef UNLEASHED_RECOMP_DXBC_CACHE
     if ((DetectWine() && Config::GraphicsAPI != EGraphicsAPI::D3D11) || Config::GraphicsAPI == EGraphicsAPI::Vulkan)
+#else
+    if (DetectWine() || Config::GraphicsAPI == EGraphicsAPI::Vulkan)
+#endif
         g_graphicsBackend = GraphicsBackend::Vulkan;
 #ifdef UNLEASHED_RECOMP_DXBC_CACHE
     else if (Config::GraphicsAPI == EGraphicsAPI::D3D11)

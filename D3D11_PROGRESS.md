@@ -369,3 +369,22 @@ Le sélecteur essaiera alors D3D11 en premier. Si la création du device échoue
 - Build Windows complet : run `50284768465`, checkout récursif, assets privés, Ninja, MSVC, LLVM et préparation des ressources réussis ; étape `Configure Release` en cours au dernier contrôle. Build C++ et packaging pas encore commencés.
 - Aucun ZIP exécutable final n'est disponible à ce stade.
 - Progression globale maintenue à **66 %** jusqu'à la réussite du build complet et du packaging.
+
+
+### Diagnostic du build Windows interrompu et optimisation du générateur — 2026-12-18
+
+- Run Windows `50284768465` : CMake configure réussi en 210,9 s ; compilation commencée ; recompilation PowerPC terminée à 100 % ; génération du cache de shaders interrompue à 7,2202 % après la limite de 120 min.
+- Les logs ne montrent aucune erreur fatale DXBC/C++ avant l'annulation. Le job a été automatiquement arrêté à sa limite de temps ; le packaging n'a donc pas commencé.
+- Le générateur XenosRecomp a détecté environ **1 385 shaders uniques**. La progression était de 100/1 385 à l'arrêt, ce qui révèle que le cache complet est le goulot d'étranglement, et non CMake ou les sous-modules.
+- Optimisations poussées dans XenosRecomp :
+  - les expressions régulières invariantes de conversion HLSL sont maintenant compilées une seule fois au lieu d'être reconstruites pour chaque shader ;
+  - le motif de déclaration des champs de descripteurs est lui aussi statique ;
+  - `D3DPreprocess` n'est plus exécuté sur chaque shader réussi : `D3DCompile` effectue déjà le prétraitement ; le passage supplémentaire n'est conservé que pour diagnostiquer un échec et produire le dump demandé ;
+  - le traitement parallèle utilise `std::execution::par` plutôt que `par_unseq`, car le callback effectue des appels COM, des allocations et des écritures de diagnostics synchronisées ;
+  - le générateur affiche maintenant le nombre total de shaders, le débit shaders/seconde et le temps écoulé.
+- Commits XenosRecomp : `e58dbd90` (optimisations DXBC) et `135dbcd0` (parallélisme et mesure de débit). Sous-module UnleashedRecomp mis à jour au commit `83e3a40f`.
+- Le workflow Windows a été porté à sa limite maximale de 360 min et son heartbeat surveille désormais aussi `XenosRecomp.exe`, afin de mesurer le vrai processus compilateur.
+- Une erreur d'édition a momentanément dupliqué une partie de la fin du YAML du workflow ; les deux runs immédiats correspondants ont échoué avant la création de jobs. Le fichier a été nettoyé et relu : 171 lignes, fin correcte sur l'upload artifact.
+- Nouveau run intégration Windows : [50329183697](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50329183697), démarré sur le commit `e094ea1e`; checkout des sous-modules en cours au dernier contrôle.
+- Validation DXBC après les changements XenosRecomp : [50328856931](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50328856931), réussite.
+- **État global inchangé : 66 %.** Les optimisations de débit doivent être mesurées dans le build complet avant toute réévaluation.

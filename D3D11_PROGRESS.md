@@ -325,7 +325,16 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - Plume limite désormais la création aux feature levels 11_1 et 11_0 et renvoie un diagnostic explicite si le niveau requis n'est pas atteint.
 - Commit Plume : `5be47a25d4aa288717dbababc7740a6c575ca448`.
 - Le sous-module `thirdparty/plume` d'UnleashedRecomp est épinglé sur ce commit via le commit UnleashedRecomp `95f1d636d32af4c407be17ec716ee17fd3c2deb4`.
-- CI Plume : [run 50284538151](https://github.com/HakimDev-tech/plume/actions/runs/50284538151), compilation et smoke test WARP en cours au dernier contrôle.
-- CI intégration Windows UnleashedRecomp : [run 50284625747](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50284625747), checkout des sous-modules en cours au dernier contrôle.
+- CI Plume : [run 50284538151](https://github.com/HakimDev-tech/plume/actions/runs/50284538151), terminé avec succès : configuration, compilation et smoke test WARP réussis.
+- CI intégration Windows UnleashedRecomp : le run [50284625747](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50284625747) a été annulé lors de la mise à jour du sous-module. Le run courant est [50284768465](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50284768465), en checkout des sous-modules au dernier contrôle.
 - Le filtre de chemins du workflow Windows ne déclenche désormais plus de build coûteux pour une simple modification de `D3D11_PROGRESS.md`.
 - **Progression globale maintenue à 66 %.** Les nouveaux correctifs n'ont pas encore été validés par le build complet UnleashedRecomp.
+
+
+### Compatibilité des configurations DXBC désactivées — 2026-12-18
+
+- Une référence à `EGraphicsAPI::D3D11` restait présente dans la condition de détection Wine même lorsque `UNLEASHED_RECOMP_DXBC_CACHE` était absent. Les builds Windows avec D3D12 mais sans cache DXBC auraient donc échoué à la compilation.
+- La condition est maintenant séparée par préprocesseur : le symbole D3D11 n'est référencé que lorsque le cache DXBC est activé.
+- Commit : `b8571cb3bfa4e5e7afce38f155dfce0c9b873e2f`.
+- Deux workflows sont déclenchés sur ce commit : DXBC SM5 [run 50284768492](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50284768492) et intégration Windows [run 50284768465](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50284768465). Tous deux sont encore en cours au dernier contrôle.
+- Le workflow d'intégration n'est plus déclenché par les seules modifications du journal de progression.

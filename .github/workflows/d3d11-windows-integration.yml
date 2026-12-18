@@ -21,10 +21,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: d3d11-windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-windows-x64:
     name: Build and package Windows x64 Release
     runs-on: windows-latest
+    timeout-minutes: 120
     env:
       CMAKE_PRESET: x64-Clang-Release
     steps:
@@ -65,11 +70,93 @@ jobs:
       - name: Configure Release
         run: cmake . --preset ${{ env.CMAKE_PRESET }} -DSDL2MIXER_VORBIS=VORBISFILE -DXENOS_RECOMP_DXBC=ON
 
-      - name: Build UnleashedRecomp
+      - name: Build UnleashedRecomp (live diagnostics)
+        shell: pwsh
         env:
           XENOS_RECOMP_DUMP_DXBC_HLSL: ${{ github.workspace }}/failed-dxbc-shader
           XENOS_RECOMP_DUMP_DXBC_PREPROCESSED_HLSL: ${{ github.workspace }}/failed-dxbc-preprocessed
-        run: cmake --build .\\out\\build\\${{ env.CMAKE_PRESET }} --target UnleashedRecomp --parallel
+        run: |
+          $ErrorActionPreference = "Stop"
+          $buildDir = Join-Path $env:GITHUB_WORKSPACE "out\build\$env:CMAKE_PRESET"
+          $stdout = Join-Path $env:GITHUB_WORKSPACE "build-stdout.log"
+          $stderr = Join-Path $env:GITHUB_WORKSPACE "build-stderr.log"
+          $cmake = (Get-Command cmake.exe -ErrorAction Stop).Source
+          Write-Host "Build directory: $buildDir"
+          Write-Host "CMake executable: $cmake"
+          $arguments = "--build `"$buildDir`" --target UnleashedRecomp --parallel"
+          $process = Start-Process -FilePath $cmake -ArgumentList $arguments -WorkingDirectory $env:GITHUB_WORKSPACE -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          Write-Host "Started CMake build PID=$($process.Id)"
+          $lastReport = [DateTime]::UtcNow
+          while (!$process.HasExited) {
+            Start-Sleep -Seconds 30
+            $process.Refresh()
+            if (([DateTime]::UtcNow - $lastReport).TotalSeconds -ge 60) {
+              Write-Host "===== BUILD HEARTBEAT UTC $([DateTime]::UtcNow.ToString('o')) PID=$($process.Id) ====="
+              Get-CimInstance Win32_Process |
+                Where-Object { $_.Name -match '^(cmake|ninja|clang-cl|clang\+\+|lld-link|link|MSBuild)\.exe
+      - name: Upload failing DXBC shader source
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-dxbc-shader-source
+          path: |
+            failed-dxbc-shader-*.hlsl
+            failed-dxbc-preprocessed-*.hlsl
+          if-no-files-found: warn
+          retention-days: 3
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d3d11-build-logs
+          path: |
+            build-stdout.log
+            build-stderr.log
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Package application
+        shell: pwsh
+        run: |
+          $build = ".\\out\\build\\${{ env.CMAKE_PRESET }}\\UnleashedRecomp"
+          $release = ".\\release"
+          New-Item -ItemType Directory -Path $release -Force | Out-Null
+          $required = @("UnleashedRecomp.exe")
+          foreach ($file in $required) {
+            $source = Join-Path $build $file
+            if (!(Test-Path $source)) { throw "Required output missing: $source" }
+            Copy-Item $source $release
+          }
+          foreach ($file in @("dxcompiler.dll", "dxil.dll")) {
+            $source = Join-Path $build $file
+            if (Test-Path $source) { Copy-Item $source $release }
+          }
+          $d3d12Source = Join-Path $build "D3D12"
+          if (Test-Path $d3d12Source) {
+            Copy-Item $d3d12Source (Join-Path $release "D3D12") -Recurse
+          }
+          Compress-Archive -Path "$release\\*" -DestinationPath ".\\UnleashedRecomp-Windows-x64-D3D11.zip" -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UnleashedRecomp-Windows-x64-D3D11
+          path: UnleashedRecomp-Windows-x64-D3D11.zip
+          if-no-files-found: error
+          retention-days: 14
+ } |
+                Select-Object ProcessId, ParentProcessId, Name, KernelModeTime, UserModeTime, WorkingSetSize |
+                Format-Table -AutoSize | Out-String | Write-Host
+              if (Test-Path $stdout) { Get-Content $stdout -Tail 20 | Write-Host }
+              if (Test-Path $stderr) { Get-Content $stderr -Tail 20 | Write-Host }
+              $lastReport = [DateTime]::UtcNow
+            }
+          }
+          $process.WaitForExit()
+          Write-Host "CMake build exited with code $($process.ExitCode)"
+          if (Test-Path $stdout) { Get-Content $stdout -Tail 100 | Write-Host }
+          if (Test-Path $stderr) { Get-Content $stderr -Tail 100 | Write-Host }
+          if ($process.ExitCode -ne 0) { exit $process.ExitCode }
 
       - name: Upload failing DXBC shader source
         if: always()

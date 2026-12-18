@@ -71,7 +71,7 @@ enum class EGraphicsAPI : uint32_t
 #ifdef UNLEASHED_RECOMP_D3D12
     D3D12,
 #endif
-#ifdef UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS
+#ifdef UNLEASHED_RECOMP_DXBC_CACHE
     D3D11,
 #endif
     Vulkan

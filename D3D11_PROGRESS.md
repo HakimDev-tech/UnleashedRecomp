@@ -338,3 +338,15 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - Commit : `b8571cb3bfa4e5e7afce38f155dfce0c9b873e2f`.
 - Deux workflows sont déclenchés sur ce commit : DXBC SM5 [run 50284768492](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50284768492) et intégration Windows [run 50284768465](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50284768465). Tous deux sont encore en cours au dernier contrôle.
 - Le workflow d'intégration n'est plus déclenché par les seules modifications du journal de progression.
+
+
+### Sélection de D3D11 après livraison du build
+
+Le réglage `GraphicsAPI` est défini dans la catégorie `Video` du fichier de configuration. Il n'est pas actuellement affiché dans le menu Options. Pour sélectionner explicitement le backend dans une build qui inclut le cache DXBC, la configuration devra contenir :
+
+```toml
+[Video]
+GraphicsAPI = "D3D11"
+```
+
+Le sélecteur essaiera alors D3D11 en premier. Si la création du device échoue, il tentera les backends de secours disponibles. La sélection effective doit être confirmée par le diagnostic runtime ; la valeur demandée dans le fichier ne garantit pas à elle seule que D3D11 a été initialisé.

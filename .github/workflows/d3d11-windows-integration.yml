@@ -92,7 +92,7 @@ jobs:
             if (([DateTime]::UtcNow - $lastReport).TotalSeconds -ge 60) {
               Write-Host "===== BUILD HEARTBEAT UTC $([DateTime]::UtcNow.ToString('o')) PID=$($process.Id) ====="
               Get-CimInstance Win32_Process |
-                Where-Object { $_.Name -match '^(cmake|ninja|XenosRecomp|dxc|fxc|clang-cl|clang\+\+|lld-link|link|MSBuild)\.exe |
+                Where-Object { $_.Name -match '^(cmake|ninja|XenosRecomp|dxc|fxc|clang-cl|clang\+\+|lld-link|link|MSBuild)\.exe$' } |
                 Select-Object ProcessId, ParentProcessId, Name, KernelModeTime, UserModeTime, WorkingSetSize |
                 Format-Table -AutoSize | Out-String | Write-Host
               if (Test-Path $stdout) {

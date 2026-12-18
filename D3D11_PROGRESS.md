@@ -350,3 +350,12 @@ GraphicsAPI = "D3D11"
 ```
 
 Le sélecteur essaiera alors D3D11 en premier. Si la création du device échoue, il tentera les backends de secours disponibles. La sélection effective doit être confirmée par le diagnostic runtime ; la valeur demandée dans le fichier ne garantit pas à elle seule que D3D11 a été initialisé.
+
+
+### Résultat détaillé du smoke test Plume — swapchain HWND — 2026-12-18
+
+- Le run Plume [50284538151](https://github.com/HakimDev-tech/plume/actions/runs/50284538151) est globalement vert : compilation de Plume et exécution du smoke test WARP hors écran réussies.
+- Le test a bien tenté la création d'une swapchain HWND. La création DXGI a répondu avec succès, mais la récupération du deuxième buffer a échoué avec `DXGI_ERROR_INVALID_CALL (0x887A0001)`, y compris après le retry sans tearing.
+- Le test marque volontairement ce cas comme `skipped` lorsque le runner ne fournit pas une session HWND utilisable ; le succès global du workflow **ne valide donc pas** la présentation DXGI.
+- Le message de diagnostic actuel rapporte `HRESULT=0x00000000` pour le retry alors que l'échec réel survient ensuite pendant `GetBuffer(1)`. Ce diagnostic est trompeur et devra être amélioré.
+- **État swapchain :** création HWND, acquisition de tous les backbuffers, `Present()` et `ResizeBuffers()` toujours non validés. Une session Windows interactive reste nécessaire.

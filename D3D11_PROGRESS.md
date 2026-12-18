@@ -1,12 +1,12 @@
 # D3D11 — suivi d'avancement
 
 > Journal technique vivant du portage Direct3D 11 dans UnleashedRecomp et Plume.  
-> Dernière mise à jour : 2026-12-17.  
+> Dernière mise à jour : 2026-12-18.  
 > Branche de suivi : `d3d11/dxbc-cache-bounds-validation`.
 
 ## État global
 
-**Progression indicative : 65 %.** Il s'agit d'une estimation d'ingénierie, pas d'une mesure automatisée ni d'une déclaration de complétude.
+**Progression indicative : 66 %.** Il s'agit d'une estimation d'ingénierie, pas d'une mesure automatisée ni d'une déclaration de complétude.
 
 Le backend dispose d'une base D3D11 substantielle et de tests WARP hors écran. Il n'est pas encore validé comme backend complet pour le jeu : la swapchain HWND, l'exécution intégrale du jeu et un GPU physique restent à valider.
 
@@ -274,3 +274,13 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - XenosRecomp commit `6bca978f2c83c06f63d219ba1d45d62caf79b79e` : l'initialisation de `mtxProjection` utilise désormais `XenosRecomp_ConstantAt_g_MtxProjection(index)`. Le chemin DXBC conserve les accès tableau HLSL `g_MtxProjection[index]`.
 - UnleashedRecomp commit `ba1e7b9bf1e1065850d34053ffc350edb33d0b4a` : gitlink mis à jour vers le correctif.
 - **À valider :** génération SPIR-V/DXIL, puis DXBC réel du jeu. Les builds lancés sur le commit précédent ne contiennent pas cette correction.
+
+
+### Mise à jour du workflow Windows et état CI — 2026-12-18
+
+- Le build Windows x64 précédent (run [50141368719](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50141368719), commit `3a8f6b2e`) a été terminé avec la conclusion `cancelled`. Les étapes checkout, préparation des assets privés, configuration MSVC/LLVM et CMake avaient réussi ; l'étape de compilation était encore en cours au moment de l'annulation. Aucun exécutable ni ZIP n'a été produit.
+- Le workflow DXBC SM5 associé (run [50141368537](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50141368537)) a réussi. L'artefact de diagnostic indiquait `errors: []` pour les shaders intégrés et les fixtures. Cette réussite ne valide pas encore l'ensemble des shaders issus des assets réels du jeu.
+- Commit `e353a030` : ajout d'un timeout de 120 minutes, d'un groupe de concurrence par branche, d'un heartbeat de compilation et de la sauvegarde des journaux stdout/stderr.
+- Commit `47bace32` : durcissement du suivi des logs. Une lecture temporairement impossible pendant que le processus écrit dans le fichier est maintenant traitée comme un avertissement, sans interrompre prématurément la compilation.
+- Le workflow a été relu après ce dernier commit. Aucun run n'est associé au commit `47bace328adaf57fa4fcdded6f378ef3b4557a41` ; les diagnostics modifiés ne sont donc pas encore validés en exécution. Une exécution manuelle via l'onglet Actions est nécessaire.
+- **État actuel :** le générateur DXBC SM5 a une validation CI réussie ; le build complet Windows x64, le packaging ZIP, la swapchain HWND et le test sur GPU physique restent non validés.

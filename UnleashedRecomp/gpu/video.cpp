@@ -1756,13 +1756,13 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
 #ifdef UNLEASHED_RECOMP_D3D12
     if ((DetectWine() && Config::GraphicsAPI != EGraphicsAPI::D3D11) || Config::GraphicsAPI == EGraphicsAPI::Vulkan)
         g_graphicsBackend = GraphicsBackend::Vulkan;
-#ifdef UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS
+#ifdef UNLEASHED_RECOMP_DXBC_CACHE
     else if (Config::GraphicsAPI == EGraphicsAPI::D3D11)
         g_graphicsBackend = GraphicsBackend::D3D11;
 #endif
     else
         g_graphicsBackend = GraphicsBackend::D3D12;
-#elif defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+#elif defined(UNLEASHED_RECOMP_DXBC_CACHE)
     g_graphicsBackend = Config::GraphicsAPI == EGraphicsAPI::D3D11
         ? GraphicsBackend::D3D11 : GraphicsBackend::Vulkan;
 #endif
@@ -1784,7 +1784,7 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
         allowVulkanRedirection = false;
     }
 
-#ifdef UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS
+#ifdef UNLEASHED_RECOMP_DXBC_CACHE
     if (IsD3D11Backend())
     {
         interfaceFunctions.push_back(CreateD3D11InterfaceWrapper);
@@ -1798,7 +1798,7 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
         interfaceFunctions.push_back(IsVulkanBackend() ? CreateVulkanInterfaceWrapper : CreateD3D12Interface);
         interfaceFunctions.push_back(IsVulkanBackend() ? CreateD3D12Interface : CreateVulkanInterfaceWrapper);
     }
-#elif defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+#elif defined(UNLEASHED_RECOMP_DXBC_CACHE)
     if (IsD3D11Backend())
         interfaceFunctions.push_back(CreateD3D11InterfaceWrapper);
     else
@@ -1874,10 +1874,10 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
                 }
 
 #endif
-#if defined(UNLEASHED_RECOMP_D3D12) && defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+#if defined(UNLEASHED_RECOMP_D3D12) && defined(UNLEASHED_RECOMP_DXBC_CACHE)
                 g_graphicsBackend = (interfaceFunction == CreateVulkanInterfaceWrapper) ? GraphicsBackend::Vulkan :
                     ((interfaceFunction == CreateD3D11InterfaceWrapper) ? GraphicsBackend::D3D11 : GraphicsBackend::D3D12);
-#elif defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+#elif defined(UNLEASHED_RECOMP_DXBC_CACHE)
                 g_graphicsBackend = (interfaceFunction == CreateVulkanInterfaceWrapper) ? GraphicsBackend::Vulkan : GraphicsBackend::D3D11;
 #elif defined(UNLEASHED_RECOMP_D3D12)
                 g_graphicsBackend = (interfaceFunction == CreateVulkanInterfaceWrapper) ? GraphicsBackend::Vulkan : GraphicsBackend::D3D12;
@@ -1912,14 +1912,14 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
         return false;
     }
 
-#if defined(UNLEASHED_RECOMP_D3D12) || defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+#if defined(UNLEASHED_RECOMP_D3D12) || defined(UNLEASHED_RECOMP_DXBC_CACHE)
     if (graphicsApiRetry)
     {
         // If we managed to create a device after retrying it in a reboot, remember the one we picked.
         Config::GraphicsAPI = IsVulkanBackend() ? EGraphicsAPI::Vulkan :
-#if defined(UNLEASHED_RECOMP_D3D12) && defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+#if defined(UNLEASHED_RECOMP_D3D12) && defined(UNLEASHED_RECOMP_DXBC_CACHE)
             (IsD3D11Backend() ? EGraphicsAPI::D3D11 : EGraphicsAPI::D3D12);
-#elif defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+#elif defined(UNLEASHED_RECOMP_DXBC_CACHE)
             EGraphicsAPI::D3D11;
 #else
             EGraphicsAPI::D3D12;

@@ -359,3 +359,13 @@ Le sélecteur essaiera alors D3D11 en premier. Si la création du device échoue
 - Le test marque volontairement ce cas comme `skipped` lorsque le runner ne fournit pas une session HWND utilisable ; le succès global du workflow **ne valide donc pas** la présentation DXGI.
 - Le message de diagnostic actuel rapporte `HRESULT=0x00000000` pour le retry alors que l'échec réel survient ensuite pendant `GetBuffer(1)`. Ce diagnostic est trompeur et devra être amélioré.
 - **État swapchain :** création HWND, acquisition de tous les backbuffers, `Present()` et `ResizeBuffers()` toujours non validés. Une session Windows interactive reste nécessaire.
+
+
+### Point de contrôle CI — 2026-12-18 11:24 UTC
+
+- Branche de travail : code runtime au commit `b8571cb3`; HEAD documentaire actuel `9a31548b`.
+- Plume : commit épinglé `5be47a25`; run `50284538151` réussi pour la compilation et le WARP hors écran. Le test HWND est ignoré après échec de `GetBuffer(1)` (`0x887A0001`).
+- DXBC SM5 : run `50284768492` réussi sur le commit `b8571cb3`, artefact `dxbc-sm5-diagnostics` publié.
+- Build Windows complet : run `50284768465`, checkout récursif, assets privés, Ninja, MSVC, LLVM et préparation des ressources réussis ; étape `Configure Release` en cours au dernier contrôle. Build C++ et packaging pas encore commencés.
+- Aucun ZIP exécutable final n'est disponible à ce stade.
+- Progression globale maintenue à **66 %** jusqu'à la réussite du build complet et du packaging.

@@ -1754,7 +1754,7 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
     GameWindow::Init(sdlVideoDriver);
 
 #ifdef UNLEASHED_RECOMP_D3D12
-    if (DetectWine() || Config::GraphicsAPI == EGraphicsAPI::Vulkan)
+    if ((DetectWine() && Config::GraphicsAPI != EGraphicsAPI::D3D11) || Config::GraphicsAPI == EGraphicsAPI::Vulkan)
         g_graphicsBackend = GraphicsBackend::Vulkan;
 #ifdef UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS
     else if (Config::GraphicsAPI == EGraphicsAPI::D3D11)
@@ -1788,7 +1788,8 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
     if (IsD3D11Backend())
     {
         interfaceFunctions.push_back(CreateD3D11InterfaceWrapper);
-        interfaceFunctions.push_back(CreateD3D12Interface);
+        if (!DetectWine())
+            interfaceFunctions.push_back(CreateD3D12Interface);
         interfaceFunctions.push_back(CreateVulkanInterfaceWrapper);
     }
     else

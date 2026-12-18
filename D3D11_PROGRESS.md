@@ -284,3 +284,25 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - Commit `47bace32` : durcissement du suivi des logs. Une lecture temporairement impossible pendant que le processus écrit dans le fichier est maintenant traitée comme un avertissement, sans interrompre prématurément la compilation.
 - Le workflow a été relu après ce dernier commit. Aucun run n'est associé au commit `47bace328adaf57fa4fcdded6f378ef3b4557a41` ; les diagnostics modifiés ne sont donc pas encore validés en exécution. Une exécution manuelle via l'onglet Actions est nécessaire.
 - **État actuel :** le générateur DXBC SM5 a une validation CI réussie ; le build complet Windows x64, le packaging ZIP, la swapchain HWND et le test sur GPU physique restent non validés.
+
+
+### Raccordement du backend D3D11 au sélecteur runtime — 2026-12-18
+
+- L'audit de `Video::CreateHostDevice()` a révélé un défaut bloquant : `GraphicsBackend::D3D11`, la factory `CreateD3D11InterfaceWrapper()` et la sélection des shaders DXBC existaient, mais la factory D3D11 n'était jamais ajoutée à `interfaceFunctions`. Le jeu ne pouvait donc pas initialiser ce backend par le chemin normal.
+- Ajout de `EGraphicsAPI::D3D11` dans la configuration, avec son mapping sérialisé, uniquement lorsque `UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS` est activé.
+- Le sélecteur runtime tente désormais D3D11 en premier lorsque `GraphicsAPI = D3D11`, puis D3D12 et Vulkan en fallback. Sous Wine, le fallback D3D12 est évité ; Vulkan reste disponible.
+- Le backend réellement initialisé met à jour `g_graphicsBackend`, ce qui active le chemin DXBC/cache et l'affichage de diagnostic correspondant.
+- Commits :
+  - `4b594516` — déclaration de l'option D3D11 dans `EGraphicsAPI`.
+  - `d639826b` — mapping de configuration D3D11.
+  - `e246866b` — raccordement de la factory D3D11 au sélecteur runtime.
+  - `9911e767` — correction des branches conditionnelles pour les builds sans D3D12.
+  - `73d84d9e` — respect de la sélection D3D11 sous Wine et ordre de fallback adapté.
+- **Validation :** audit statique des branches de compilation et des appels `IsD3D11Backend()` effectué. Le build Windows complet n'a pas encore compilé ces changements ; ce raccordement reste donc à confirmer par CI.
+
+### Révision du sous-module Plume — 2026-12-18
+
+- Le gitlink Plume actuellement référencé par UnleashedRecomp est `a9b7b870f6ac596c2b48e78bc8f9c62f7dfa5049`, qui inclut la tentative de création DXGI sans tearing flags lorsque les modes initiaux sont rejetés.
+- Le workflow Windows/WARP Plume [50082553410](https://github.com/HakimDev-tech/plume/actions/runs/50082553410) est terminé avec succès sur ce commit.
+- Cette réussite valide la compilation et les tests hors écran ; le test HWND reste conditionnel et peut être ignoré si le runner ne dispose pas d'une session de fenêtre utilisable.
+- **État global inchangé : 66 %.** Le nouveau raccordement D3D11, le build complet, le ZIP, la présentation HWND et le test sur GPU physique ne sont pas encore validés.

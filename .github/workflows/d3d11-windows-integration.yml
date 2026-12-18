@@ -96,15 +96,27 @@ jobs:
                 Where-Object { $_.Name -match '^(cmake|ninja|clang-cl|clang\+\+|lld-link|link|MSBuild)\.exe$' } |
                 Select-Object ProcessId, ParentProcessId, Name, KernelModeTime, UserModeTime, WorkingSetSize |
                 Format-Table -AutoSize | Out-String | Write-Host
-              if (Test-Path $stdout) { Get-Content $stdout -Tail 20 | Write-Host }
-              if (Test-Path $stderr) { Get-Content $stderr -Tail 20 | Write-Host }
+              if (Test-Path $stdout) {
+                try { Get-Content $stdout -Tail 20 | Write-Host }
+                catch { Write-Warning "Could not read stdout log during build: $_" }
+              }
+              if (Test-Path $stderr) {
+                try { Get-Content $stderr -Tail 20 | Write-Host }
+                catch { Write-Warning "Could not read stderr log during build: $_" }
+              }
               $lastReport = [DateTime]::UtcNow
             }
           }
           $process.WaitForExit()
           Write-Host "CMake build exited with code $($process.ExitCode)"
-          if (Test-Path $stdout) { Get-Content $stdout -Tail 100 | Write-Host }
-          if (Test-Path $stderr) { Get-Content $stderr -Tail 100 | Write-Host }
+          if (Test-Path $stdout) {
+            try { Get-Content $stdout -Tail 100 | Write-Host }
+            catch { Write-Warning "Could not read final stdout log: $_" }
+          }
+          if (Test-Path $stderr) {
+            try { Get-Content $stderr -Tail 100 | Write-Host }
+            catch { Write-Warning "Could not read final stderr log: $_" }
+          }
           if ($process.ExitCode -ne 0) { exit $process.ExitCode }
 
       - name: Upload failing DXBC shader source

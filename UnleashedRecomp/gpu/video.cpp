@@ -1754,7 +1754,17 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
     GameWindow::Init(sdlVideoDriver);
 
 #ifdef UNLEASHED_RECOMP_D3D12
-    g_graphicsBackend = (DetectWine() || Config::GraphicsAPI == EGraphicsAPI::Vulkan) ? GraphicsBackend::Vulkan : GraphicsBackend::D3D12;
+    if (DetectWine() || Config::GraphicsAPI == EGraphicsAPI::Vulkan)
+        g_graphicsBackend = GraphicsBackend::Vulkan;
+#ifdef UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS
+    else if (Config::GraphicsAPI == EGraphicsAPI::D3D11)
+        g_graphicsBackend = GraphicsBackend::D3D11;
+#endif
+    else
+        g_graphicsBackend = GraphicsBackend::D3D12;
+#elif defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+    g_graphicsBackend = Config::GraphicsAPI == EGraphicsAPI::D3D11
+        ? GraphicsBackend::D3D11 : GraphicsBackend::Vulkan;
 #endif
 
     // Attempt to create the possible backends using a vector of function pointers. Whichever succeeds first will be the chosen API.
@@ -1769,13 +1779,29 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
         // If we are attempting to create again after a reboot due to a crash, swap the order.
         g_graphicsBackend = IsVulkanBackend() ? GraphicsBackend::D3D12 : GraphicsBackend::Vulkan;
 
-        // Don't allow redirection to Vulkan if we are retrying after a crash, 
+        // Don't allow redirection to Vulkan if we are retrying after a crash,
         // so the user can at least boot the game with D3D12 if Vulkan fails to work.
         allowVulkanRedirection = false;
     }
 
-    interfaceFunctions.push_back(IsVulkanBackend() ? CreateVulkanInterfaceWrapper : CreateD3D12Interface);
-    interfaceFunctions.push_back(IsVulkanBackend() ? CreateD3D12Interface : CreateVulkanInterfaceWrapper);
+#ifdef UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS
+    if (IsD3D11Backend())
+    {
+        interfaceFunctions.push_back(CreateD3D11InterfaceWrapper);
+        interfaceFunctions.push_back(CreateD3D12Interface);
+        interfaceFunctions.push_back(CreateVulkanInterfaceWrapper);
+    }
+    else
+#endif
+    {
+        interfaceFunctions.push_back(IsVulkanBackend() ? CreateVulkanInterfaceWrapper : CreateD3D12Interface);
+        interfaceFunctions.push_back(IsVulkanBackend() ? CreateD3D12Interface : CreateVulkanInterfaceWrapper);
+    }
+#elif defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+    if (IsD3D11Backend())
+        interfaceFunctions.push_back(CreateD3D11InterfaceWrapper);
+    else
+        interfaceFunctions.push_back(CreateVulkanInterfaceWrapper);
 #else
     interfaceFunctions.push_back(CreateVulkanInterfaceWrapper);
 #endif
@@ -1846,7 +1872,12 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
                     g_hardwareDepthResolve = (deviceDescription.vendor != RenderDeviceVendor::INTEL);
                 }
 
-                g_graphicsBackend = (interfaceFunction == CreateVulkanInterfaceWrapper) ? GraphicsBackend::Vulkan : GraphicsBackend::D3D12;
+                g_graphicsBackend = (interfaceFunction == CreateVulkanInterfaceWrapper) ? GraphicsBackend::Vulkan :
+#ifdef UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS
+                    ((interfaceFunction == CreateD3D11InterfaceWrapper) ? GraphicsBackend::D3D11 : GraphicsBackend::D3D12);
+#else
+                    GraphicsBackend::D3D12;
+#endif
 #endif
                 // Enable triangle strip workaround if we are on AMD, as there is a bug where
                 // restart indices cause triangles to be culled incorrectly. Converting them to degenerate triangles fixes it.
@@ -1878,11 +1909,16 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
         return false;
     }
 
-#ifdef UNLEASHED_RECOMP_D3D12
+#if defined(UNLEASHED_RECOMP_D3D12) || defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
     if (graphicsApiRetry)
     {
         // If we managed to create a device after retrying it in a reboot, remember the one we picked.
-        Config::GraphicsAPI = IsVulkanBackend() ? EGraphicsAPI::Vulkan : EGraphicsAPI::D3D12;
+        Config::GraphicsAPI = IsVulkanBackend() ? EGraphicsAPI::Vulkan :
+#ifdef UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS
+            (IsD3D11Backend() ? EGraphicsAPI::D3D11 : EGraphicsAPI::D3D12);
+#else
+            EGraphicsAPI::D3D12;
+#endif
     }
 #endif
 
@@ -2546,7 +2582,7 @@ static void DrawProfiler()
         ImGui::Text("Hardware Depth Resolve: %s", g_hardwareDepthResolve ? "Enabled" : "Disabled");
         ImGui::NewLine();
 
-        ImGui::Text("API: %s", IsVulkanBackend() ? "Vulkan" : "D3D12");
+        ImGui::Text("API: %s", IsVulkanBackend() ? "Vulkan" : (IsD3D11Backend() ? "D3D11" : "D3D12"));
         ImGui::Text("Device: %s", g_device->getDescription().name.c_str());
         ImGui::Text("Device Type: %s", DeviceTypeName(g_device->getDescription().type));
         ImGui::Text("VRAM: %.2f MiB", (double)(g_device->getDescription().dedicatedVideoMemory) / (1024.0 * 1024.0));

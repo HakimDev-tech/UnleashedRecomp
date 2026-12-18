@@ -316,3 +316,16 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - Les includes et shaders intégrés D3D11 restent sous `UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS`, car ils relèvent de la compilation des shaders système et non de la disponibilité du cache des shaders du jeu.
 - Commits : `8a2351f6` (enum), `041705f1` (mapping), `0acc0488` (sélection runtime).
 - **Validation :** cohérence des gardes vérifiée dans les fichiers CMake, configuration et runtime. Compilation Windows de cette correction encore en attente.
+
+
+### Compatibilité Shader Model 5.0 — niveau de fonctionnalité D3D11 — 2026-12-18
+
+- Audit du device Plume : `D3D11DeviceContext::create()` acceptait auparavant les feature levels 10_0 et 10_1. Or le runtime utilise des shaders DXBC SM5, qui exigent le feature level 11_0.
+- Un GPU 10.x aurait donc pu créer le device, puis échouer plus tard lors de la création des shaders. La sélection d'adapter ne devait pas considérer ce device comme compatible.
+- Plume limite désormais la création aux feature levels 11_1 et 11_0 et renvoie un diagnostic explicite si le niveau requis n'est pas atteint.
+- Commit Plume : `5be47a25d4aa288717dbababc7740a6c575ca448`.
+- Le sous-module `thirdparty/plume` d'UnleashedRecomp est épinglé sur ce commit via le commit UnleashedRecomp `95f1d636d32af4c407be17ec716ee17fd3c2deb4`.
+- CI Plume : [run 50284538151](https://github.com/HakimDev-tech/plume/actions/runs/50284538151), compilation et smoke test WARP en cours au dernier contrôle.
+- CI intégration Windows UnleashedRecomp : [run 50284625747](https://github.com/HakimDev-tech/UnleashedRecomp/actions/runs/50284625747), checkout des sous-modules en cours au dernier contrôle.
+- Le filtre de chemins du workflow Windows ne déclenche désormais plus de build coûteux pour une simple modification de `D3D11_PROGRESS.md`.
+- **Progression globale maintenue à 66 %.** Les nouveaux correctifs n'ont pas encore été validés par le build complet UnleashedRecomp.

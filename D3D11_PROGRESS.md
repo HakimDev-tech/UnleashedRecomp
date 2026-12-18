@@ -306,3 +306,13 @@ Le chemin de remapping traite et lie les 16 entrées logiques pendant l'enregist
 - Le workflow Windows/WARP Plume [50082553410](https://github.com/HakimDev-tech/plume/actions/runs/50082553410) est terminé avec succès sur ce commit.
 - Cette réussite valide la compilation et les tests hors écran ; le test HWND reste conditionnel et peut être ignoré si le runner ne dispose pas d'une session de fenêtre utilisable.
 - **État global inchangé : 66 %.** Le nouveau raccordement D3D11, le build complet, le ZIP, la présentation HWND et le test sur GPU physique ne sont pas encore validés.
+
+
+### Garde de configuration du backend D3D11 — 2026-12-18
+
+- Un second audit a relevé que les shaders intégrés DXBC sont compilés sur Windows, mais que le cache DXBC des shaders du jeu dépend de `XENOS_RECOMP_DXBC`.
+- Le choix D3D11 ne doit donc pas être exposé uniquement parce que les shaders intégrés sont disponibles : sans `UNLEASHED_RECOMP_DXBC_CACHE`, le runtime ne disposerait pas du cache DXBC des shaders recompilés.
+- Les entrées `EGraphicsAPI::D3D11` et toutes les branches de sélection runtime sont maintenant conditionnées par `UNLEASHED_RECOMP_DXBC_CACHE`, défini uniquement lorsque `WIN32 AND XENOS_RECOMP_DXBC`.
+- Les includes et shaders intégrés D3D11 restent sous `UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS`, car ils relèvent de la compilation des shaders système et non de la disponibilité du cache des shaders du jeu.
+- Commits : `8a2351f6` (enum), `041705f1` (mapping), `0acc0488` (sélection runtime).
+- **Validation :** cohérence des gardes vérifiée dans les fichiers CMake, configuration et runtime. Compilation Windows de cette correction encore en attente.

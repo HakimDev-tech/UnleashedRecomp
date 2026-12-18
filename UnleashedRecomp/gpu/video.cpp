@@ -1872,12 +1872,14 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
                     g_hardwareDepthResolve = (deviceDescription.vendor != RenderDeviceVendor::INTEL);
                 }
 
-                g_graphicsBackend = (interfaceFunction == CreateVulkanInterfaceWrapper) ? GraphicsBackend::Vulkan :
-#ifdef UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS
-                    ((interfaceFunction == CreateD3D11InterfaceWrapper) ? GraphicsBackend::D3D11 : GraphicsBackend::D3D12);
-#else
-                    GraphicsBackend::D3D12;
 #endif
+#if defined(UNLEASHED_RECOMP_D3D12) && defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+                g_graphicsBackend = (interfaceFunction == CreateVulkanInterfaceWrapper) ? GraphicsBackend::Vulkan :
+                    ((interfaceFunction == CreateD3D11InterfaceWrapper) ? GraphicsBackend::D3D11 : GraphicsBackend::D3D12);
+#elif defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+                g_graphicsBackend = (interfaceFunction == CreateVulkanInterfaceWrapper) ? GraphicsBackend::Vulkan : GraphicsBackend::D3D11;
+#elif defined(UNLEASHED_RECOMP_D3D12)
+                g_graphicsBackend = (interfaceFunction == CreateVulkanInterfaceWrapper) ? GraphicsBackend::Vulkan : GraphicsBackend::D3D12;
 #endif
                 // Enable triangle strip workaround if we are on AMD, as there is a bug where
                 // restart indices cause triangles to be culled incorrectly. Converting them to degenerate triangles fixes it.
@@ -1914,8 +1916,10 @@ bool Video::CreateHostDevice(const char *sdlVideoDriver, bool graphicsApiRetry)
     {
         // If we managed to create a device after retrying it in a reboot, remember the one we picked.
         Config::GraphicsAPI = IsVulkanBackend() ? EGraphicsAPI::Vulkan :
-#ifdef UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS
+#if defined(UNLEASHED_RECOMP_D3D12) && defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
             (IsD3D11Backend() ? EGraphicsAPI::D3D11 : EGraphicsAPI::D3D12);
+#elif defined(UNLEASHED_RECOMP_D3D11_BUILTIN_SHADERS)
+            EGraphicsAPI::D3D11;
 #else
             EGraphicsAPI::D3D12;
 #endif
